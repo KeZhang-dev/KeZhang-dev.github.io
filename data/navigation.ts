@@ -7,8 +7,8 @@ export interface NavItem {
 }
 
 /**
- * Top navigation. 001–008 are live; 009 is a reserved slot for a future section (rendered dimmed
- * and non-interactive). Give a reserved item a `target` to enable it.
+ * Top navigation, 001–009. Items without a `target` render dimmed and non-interactive (reserved).
+ * Numbers are fixed labels; the order sections appear on the page is set in app/page.tsx.
  */
 export const navItems: readonly NavItem[] = [
   { index: "001", label: "DEVELOPER_PROFILE", target: "sec-001" },
@@ -19,7 +19,7 @@ export const navItems: readonly NavItem[] = [
   { index: "006", label: "OPEN_SOURCE", target: "sec-006" },
   { index: "007", label: "SELECTED_PROJECTS", target: "sec-007" },
   { index: "008", label: "CONTACT", target: "sec-008" },
-  { index: "009", label: "RESERVED" },
+  { index: "009", label: "MESSAGE", target: "sec-009" },
 ];
 
 export const location = {

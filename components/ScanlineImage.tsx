@@ -6,6 +6,8 @@ interface ScanlineImageProps {
   /** Path under /public. Omit to render the placeholder frame. */
   src?: string | null;
   alt: string;
+  /** Classification marker drawn over the lower part of the image (never baked into it). */
+  overlayLabel?: string;
   className?: string;
 }
 
@@ -14,12 +16,12 @@ interface ScanlineImageProps {
  * (dense scanlines, moving sweep, green interference, rare flicker/glitch) and a
  * hover-only data rain behind the subject. Fills its parent — size it via `className`.
  */
-export function ScanlineImage({ src, alt, className }: ScanlineImageProps) {
+export function ScanlineImage({ src, alt, overlayLabel, className }: ScanlineImageProps) {
   return (
     <div
       data-rain-host
       className={cn(
-        "group frame-corners relative isolate overflow-hidden border border-accent/50 bg-[#040505] [--corner-inset:6px]",
+        "group @container frame-corners relative isolate overflow-hidden border border-accent/50 bg-[#040505] [--corner-inset:6px]",
         className,
       )}
     >
@@ -84,6 +86,16 @@ export function ScanlineImage({ src, alt, className }: ScanlineImageProps) {
         <span className="t-label absolute left-4 top-3.5 text-[9px] text-accent/70">IMG_001</span>
         <span className="t-label absolute bottom-3.5 right-4 text-[9px] text-dim">MONO / 100%</span>
       </div>
+
+      {/* HUD marker over the chest area. Sits above every image effect, so it stays crisp; the
+          frosted panel blurs only the pixels directly behind it. Static: it never intercepts input. */}
+      {overlayLabel && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[17%] flex justify-center px-3 max-lg:bottom-[9%] max-sm:bottom-[13%]">
+          <p className="frame-corners relative max-w-full whitespace-nowrap rounded-[3px] border border-accent/20 bg-black/50 px-3.5 py-2 text-[clamp(12px,6.3cqw,19px)] font-extrabold uppercase leading-none tracking-[0.12em] text-accent backdrop-blur-[6px] [--corner-inset:-1px] [--corner-size:5px] min-[380px]:px-4">
+            {overlayLabel}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

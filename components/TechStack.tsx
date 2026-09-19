@@ -47,7 +47,7 @@ export function TechStack({ className }: { className?: string }) {
 }
 
 function Category({ category }: { category: TechCategory }) {
-  const { id, index, label, primary, items } = category;
+  const { id, label, primary, items } = category;
   const layout = LAYOUT[id];
   const headingId = `tech-${id}`;
 
@@ -70,7 +70,6 @@ function Category({ category }: { category: TechCategory }) {
         <h3 id={headingId} className="t-label whitespace-nowrap text-[10.5px]">
           <span className="text-dim">[</span>{" "}
           <span className={cn("normal-case", primary ? "text-accent" : "text-soft")}>{label}</span>{" "}
-          <span className="text-dim">/</span> <span className="text-muted">{index}</span>{" "}
           <span className="text-dim">]</span>
         </h3>
         <span

@@ -23,6 +23,7 @@ export function DeveloperProfile({ className }: { className?: string }) {
         <ScanlineImage
           src={profile.image?.src}
           alt={profile.image?.alt ?? `Portrait of ${profile.name}`}
+          overlayLabel="HIGH-VALUE TARGET"
           className="aspect-[4/3] w-full md:max-w-[34rem] lg:aspect-auto lg:max-w-none lg:min-h-[22rem]"
         />
       </div>

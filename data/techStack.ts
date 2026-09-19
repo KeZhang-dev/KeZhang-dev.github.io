@@ -9,8 +9,6 @@ export interface Technology {
 }
 
 export interface TechCategory {
-  /** Category number, "001"–"006". */
-  index: string;
   id: string;
   label: string;
   /** Marks the category the portfolio leans on most; styled slightly more prominently. */
@@ -26,7 +24,6 @@ const tech = (name: string): Technology => ({ name });
  */
 export const techStack: readonly TechCategory[] = [
   {
-    index: "001",
     id: "backend",
     label: "BACKEND & APIs",
     items: [
@@ -41,7 +38,6 @@ export const techStack: readonly TechCategory[] = [
     ].map(tech),
   },
   {
-    index: "002",
     id: "ai",
     label: "AI ENGINEERING",
     primary: true,
@@ -59,7 +55,6 @@ export const techStack: readonly TechCategory[] = [
     ].map(tech),
   },
   {
-    index: "003",
     id: "frontend",
     label: "FRONTEND",
     items: [
@@ -74,19 +69,16 @@ export const techStack: readonly TechCategory[] = [
     ].map(tech),
   },
   {
-    index: "004",
     id: "data",
     label: "DATA & STORAGE",
     items: ["PostgreSQL", "MySQL", "SQLite", "MongoDB"].map(tech),
   },
   {
-    index: "005",
     id: "cloud",
     label: "CLOUD & DEVOPS",
     items: ["Azure", "AWS", "Docker", "GitHub Actions", "CI/CD", "Automated Testing"].map(tech),
   },
   {
-    index: "006",
     id: "tools",
     label: "TOOLS & ENGINEERING",
     items: [
