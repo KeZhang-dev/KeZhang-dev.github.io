@@ -13,10 +13,15 @@ const ACCENT = "73, 177, 127";
 const LEVEL_ALPHA = [0, 0.2, 0.4, 0.66, 0.95] as const;
 const INACTIVE = "#101413";
 const FRAME_MS = 1000 / 30;
-/** Share of cells that pick a new target level each second. Low: slow, asynchronous, subtle. */
-const CHANGE_RATE = 0.04;
+/** Share of cells that pick a new target level each second (each cell on its own random timing). */
+const CHANGE_RATE = 0.1;
+/** Share of those changes that are a brief flare to full intensity that then relaxes back. */
+const FLARE_SHARE = 0.08;
+const FLARE_MS = [500, 1400] as const;
 /** Time constant (s) of the fade between levels. */
-const EASE_S = 0.6;
+const EASE_S = 0.32;
+/** Under reduced motion the same effect runs at half the rate (it is gentle fading, not movement). */
+const REDUCED_SPEED = 0.5;
 
 function hash(a: number, b: number) {
   let h = Math.imul(a * 374761393 + b * 668265263 + 1274126177, 1103515245);
@@ -39,10 +44,12 @@ function valueNoise(x: number, seed: number) {
  */
 function baseLevel(k: number, row: number) {
   const season = 0.55 * valueNoise(k / 7, 3) + 0.45 * valueNoise(k / 2.5, 5);
-  const week = 0.2 + 0.9 * season;
-  const day = row === 0 || row === ROWS - 1 ? 0.5 : 1;
-  const v = week * day * (0.25 + hash(k, row + 11));
-  return v < 0.16 ? 0 : v < 0.36 ? 1 : v < 0.6 ? 2 : v < 0.85 ? 3 : 4;
+  // Squared so quiet weeks are properly quiet and a few busy weeks stand out.
+  const week = 0.1 + 1.44 * season * season;
+  const day = row === 0 || row === ROWS - 1 ? 0.45 : 1;
+  // Skewed per-day roll: many low values, few high ones.
+  const v = week * day * Math.pow(hash(k, row + 11), 1.5) * 1.25;
+  return v < 0.2 ? 0 : v < 0.38 ? 1 : v < 0.62 ? 2 : v < 0.9 ? 3 : 4;
 }
 
 const alphaFor = (level: number) => {
@@ -53,8 +60,8 @@ const alphaFor = (level: number) => {
 
 /**
  * [ CONTRIBUTION_MAP ]: GitHub-style heatmap on one canvas. Static sample pattern; cells drift
- * between intensity levels at independent random times. Pauses off-screen / in background tabs,
- * and renders a single still frame under reduced motion.
+ * between intensity levels at independent random times, with the occasional brief flare. Runs on
+ * its own (no hover needed); pauses off-screen / in background tabs; half speed under reduced motion.
  */
 export function ContributionMap() {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -79,6 +86,7 @@ export function ContributionMap() {
     let raf = 0;
     let last = 0;
     let acc = 0;
+    let flares: { i: number; until: number }[] = [];
     let onScreen = true;
 
     const layout = () => {
@@ -94,6 +102,7 @@ export function ContributionMap() {
       for (let c = 0; c < cols; c++)
         for (let r = 0; r < ROWS; r++) base[c * ROWS + r] = baseLevel(cols - 1 - c, r);
       target = base.slice();
+      flares = [];
       current = Float32Array.from(base);
       hover = -1;
       draw();
@@ -139,19 +148,32 @@ export function ContributionMap() {
       last = now;
 
       // Random cells pick a new target near their own base level; the rest keep easing.
-      acc += cols * ROWS * CHANGE_RATE * dt;
+      acc += cols * ROWS * CHANGE_RATE * dt * (reduce ? REDUCED_SPEED : 1);
       for (; acc >= 1; acc -= 1) {
         const i = Math.floor(Math.random() * base.length);
-        const shift = Math.floor(Math.random() * 5) - 2; // -2..+2, symmetric so overall density holds
-        target[i] = Math.min(4, Math.max(0, base[i] + shift));
+        if (Math.random() < FLARE_SHARE) {
+          target[i] = 4;
+          flares.push({ i, until: now + FLARE_MS[0] + Math.random() * (FLARE_MS[1] - FLARE_MS[0]) });
+        } else {
+          let shift = Math.floor(Math.random() * 4) - 2; // -2..+1: dips deeper than it lifts
+          // Dark cells rarely light up, otherwise the drift would fill the sparse map back in.
+          if (base[i] === 0 && shift > 0 && Math.random() < 0.6) shift = 0;
+          target[i] = Math.min(4, Math.max(0, base[i] + shift));
+        }
       }
+      // Flares relax back to the cell's base level once their time is up.
+      flares = flares.filter((f) => {
+        if (f.until > now) return true;
+        target[f.i] = base[f.i];
+        return false;
+      });
       const k = 1 - Math.exp(-dt / EASE_S);
       for (let i = 0; i < current.length; i++) current[i] += (target[i] - current[i]) * k;
       draw();
     };
 
     const sync = () => {
-      const run = !reduce && onScreen && !document.hidden;
+      const run = onScreen && !document.hidden;
       if (run && !raf) {
         last = 0;
         raf = requestAnimationFrame(tick);
