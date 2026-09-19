@@ -71,10 +71,12 @@ export const projects: readonly Project[] = [
   },
   {
     index: "04",
-    name: "RESERVED SLOT",
+    name: "MORE PROJECTS",
     poster: { src: "/images/projects/more.svg", alt: "More projects coming soon" },
     description: "Project in development. Details will be added soon.",
     tech: null,
+    github: "https://github.com/KeZhang-dev",
+    demo: "https://github.com/KeZhang-dev",
     reserved: true,
   },
 ];
