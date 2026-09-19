@@ -12,7 +12,7 @@ export interface Project {
   /** Confirmed technologies only. `null` = not confirmed yet; the card shows a placeholder tag. */
   tech: readonly string[] | null;
   /**
-   * Poster shown in the fixed 16:10 image area. Leave it out (or `null`) to show the placeholder;
+   * Poster shown in the fixed 16:5 image area. Leave it out (or `null`) to show the placeholder;
    * add `poster: { src, alt }` and the card layout does not change.
    */
   poster?: ProjectPoster | null;
@@ -24,7 +24,7 @@ export interface Project {
 }
 
 /**
- * Project archive content. Only details that were provided are listed: no dates, metrics or
+ * Selected projects content. Only details that were provided are listed: no dates, metrics or
  * technologies have been added. Fill in `poster`, `github` and `demo` as they become available.
  */
 export const projects: readonly Project[] = [
@@ -33,17 +33,9 @@ export const projects: readonly Project[] = [
     name: "KONER",
     description:
       "An AI-powered time management agent that uses LLM-driven tool calling to analyse user time records, maintain conversational context, and propose schedule changes with user approval.",
-    tech: [
-      "ASP.NET Core",
-      "C#",
-      "PostgreSQL",
-      "EF Core",
-      "React",
-      "TypeScript",
-      "Google Gemini API",
-      "Docker",
-      "Azure",
-    ],
+    tech: ["ASP.NET CORE", "C#", "POSTGRESQL", "REACT", "TYPESCRIPT", "GEMINI API"],
+    github: "https://github.com/KeZhang-dev/AI-Time-Management-Agent",
+    demo: "https://green-meadow-07a664610.3.azurestaticapps.net/",
   },
   {
     index: "02",
@@ -52,28 +44,32 @@ export const projects: readonly Project[] = [
       "A genetics data platform designed to help users explore, manage, and compare genetic data and parameters through a practical product-focused interface.",
     // Wingman's stack has not been confirmed anywhere yet; add it here once it is.
     tech: null,
+    github: "https://github.com/KeZhang-dev/Wingman-code",
+    demo: "https://wingman.pythonanywhere.com/",
   },
   {
     index: "03",
     name: "FOOTPRINT v2",
     description:
-      "A travel community platform that allows users to discover, share, and manage travel experiences through a modern web application.",
+      "A travel community platform for discovering, sharing, and managing travel experiences through a modern web application.",
     tech: [
-      "ASP.NET Core",
+      "ASP.NET CORE",
       "C#",
-      "EF Core",
-      "SQLite",
-      "React",
-      "TypeScript",
-      "Tailwind CSS",
+      "EF CORE",
+      "SQLITE",
+      "REACT",
+      "TYPESCRIPT",
+      "TAILWIND CSS",
       "JWT",
       "RBAC",
     ],
+    github: "https://github.com/KeZhang-dev/footprint-v2",
+    demo: "https://footprint-v2-client.onrender.com/",
   },
   {
     index: "04",
-    name: "NEW PROJECT",
-    description: "Reserved slot for an upcoming project. Details will be added soon.",
+    name: "RESERVED SLOT",
+    description: "Project in development. Details will be added soon.",
     tech: null,
     reserved: true,
   },

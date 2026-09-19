@@ -1,33 +1,27 @@
-import { ArrowUpRight, FolderArchive } from "lucide-react";
+import { ArrowUpRight, FolderGit2 } from "lucide-react";
 import Image from "next/image";
 import * as motion from "motion/react-client";
+import { DataRain } from "@/components/DataRain";
 import { SectionHeader } from "@/components/SectionHeader";
 import { projects, type Project } from "@/data/projects";
 import { cn } from "@/lib/cn";
 import { reveal } from "@/lib/motion";
 
-const DESCRIPTION = "SELECTED PROJECTS, SYSTEMS, AND DIGITAL EXPERIENCES.";
-
-export function ProjectArchive({ className }: { className?: string }) {
+export function SelectedProjects({ className }: { className?: string }) {
   return (
     <motion.section
       id="sec-007"
       variants={reveal}
-      aria-labelledby="project-archive"
+      aria-labelledby="selected-projects"
       className={cn("frame-corners scroll-mt-20 border border-line bg-panel/70", className)}
     >
       <SectionHeader
-        id="project-archive"
-        label="PROJECT_ARCHIVE"
+        id="selected-projects"
+        label="SELECTED_PROJECTS"
         index="007"
-        icon={FolderArchive}
-        meta={DESCRIPTION}
-        metaClassName="md:inline"
+        icon={FolderGit2}
+        description="SELECTED PROJECTS, SYSTEMS, AND DIGITAL EXPERIENCES."
       />
-      {/* Narrow screens have no room for the description in the header row. */}
-      <p className="t-label border-b border-line px-4 py-2.5 text-[10px] leading-relaxed text-dim md:hidden">
-        {DESCRIPTION}
-      </p>
       <ul className="grid gap-3 p-3 sm:gap-4 sm:p-4 md:grid-cols-2">
         {projects.map((project) => (
           <ProjectCard key={project.index} project={project} />
@@ -44,14 +38,25 @@ function ProjectCard({ project }: { project: Project }) {
   return (
     <li
       aria-labelledby={headingId}
+      data-rain-host
       className={cn(
-        "group flex min-w-0 flex-col border bg-bg/40 transition-colors duration-200",
-        reserved ? "border-dashed border-line-strong" : "border-line hover:border-line-strong",
+        "group/card relative flex min-w-0 flex-col overflow-hidden border bg-bg/40 transition-colors duration-200",
+        reserved
+          ? "border-dashed border-line-strong hover:border-accent/40"
+          : "border-line hover:border-accent/40",
       )}
     >
+      {/* Card-wide rain: barely there, so text stays crisp. The poster gets a stronger layer. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover/card:opacity-[0.14]"
+      >
+        <DataRain variant="compact" />
+      </div>
+
       <Poster index={index} name={name} poster={poster} reserved={reserved} />
 
-      <div className="flex flex-1 flex-col gap-3 p-4">
+      <div className="relative flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-baseline justify-between gap-3">
           <h3
             id={headingId}
@@ -87,7 +92,7 @@ function ProjectCard({ project }: { project: Project }) {
 }
 
 /**
- * Fixed 16:10 poster slot. With a `poster` the image fills it (object-cover); without one a
+ * Fixed 16:5 poster slot. With a `poster` the image fills it (object-cover); without one a
  * placeholder is shown. The frame never changes size, so swapping in a real image is layout-neutral.
  */
 function Poster({
@@ -102,8 +107,8 @@ function Poster({
   reserved?: boolean;
 }) {
   return (
-    <div className="border-b border-line p-2 sm:p-2.5">
-      <div className="frame-corners relative aspect-[16/10] w-full [--corner-inset:-1px]">
+    <div className="relative border-b border-line p-2 sm:p-2.5">
+      <div className="frame-corners relative aspect-[16/5] w-full [--corner-inset:-1px]">
         <div className="absolute inset-0 overflow-hidden bg-panel">
           {poster ? (
             <Image
@@ -118,14 +123,21 @@ function Poster({
               aria-hidden="true"
               className="dot-grid absolute inset-0 grid place-items-center text-center"
             >
-              <div className="bg-panel/90 px-3 py-2">
+              <div className="bg-panel/90 px-3 py-1.5">
                 <p className="t-label text-[10px] text-muted">[ POSTER_{index} ]</p>
                 <p className="t-label mt-1 text-[9px] text-dim">
-                  {reserved ? "RESERVED · AWAITING PROJECT" : "AWAITING ASSET"}
+                  {reserved ? "PROJECT IN DEVELOPMENT" : "AWAITING ASSET"}
                 </p>
               </div>
             </div>
           )}
+          {/* Strongest rain sits on the poster. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover/card:opacity-50"
+          >
+            <DataRain variant="compact" />
+          </div>
         </div>
         {!poster && <span className="sr-only">{`Poster placeholder for ${name}`}</span>}
       </div>
@@ -146,36 +158,49 @@ function Tag({ children, muted }: { children: React.ReactNode; muted?: boolean }
   );
 }
 
-/** Real link when a URL exists; otherwise the same control, visibly disabled. */
+/**
+ * Real link when a URL exists; otherwise the same control, visibly disabled. Both are their own
+ * rain host, so hovering one runs the data rain inside just that button.
+ */
 function ActionLink({ href, label, project }: { href?: string; label: string; project: string }) {
-  const base = "t-label inline-flex h-7 items-center gap-1.5 border px-2.5 text-[10.5px]";
-  const icon = <ArrowUpRight aria-hidden="true" size={12} strokeWidth={1.5} />;
+  const className = cn(
+    "group/btn t-label relative inline-flex h-7 items-center overflow-hidden border px-2.5 text-[10.5px] transition-colors duration-150",
+    href
+      ? "border-line-strong text-soft hover:border-accent hover:bg-accent/10 hover:text-accent"
+      : "cursor-default border-line text-dim/70 hover:border-accent/40 hover:text-muted",
+  );
+  const content = (
+    <>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-hover/btn:opacity-50"
+      >
+        <DataRain variant="compact" />
+      </span>
+      <span className="relative inline-flex items-center gap-1.5">
+        {label}
+        <ArrowUpRight aria-hidden="true" size={12} strokeWidth={1.5} />
+      </span>
+    </>
+  );
 
   if (!href) {
     return (
-      <span
-        aria-disabled="true"
-        title="Link coming soon"
-        className={cn(base, "cursor-default border-line text-dim/60")}
-      >
-        {label}
-        {icon}
+      <span data-rain-host aria-disabled="true" title="Link coming soon" className={className}>
+        {content}
       </span>
     );
   }
   return (
     <a
+      data-rain-host
       href={href}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`${label} — ${project} (opens in a new tab)`}
-      className={cn(
-        base,
-        "border-line-strong text-soft transition-colors duration-150 hover:border-accent hover:bg-accent/10 hover:text-accent",
-      )}
+      className={className}
     >
-      {label}
-      {icon}
+      {content}
     </a>
   );
 }

@@ -47,7 +47,11 @@ function useActiveSection() {
       if (performance.now() < lockUntil.current) return;
       if (window.scrollY < 8) return setActive(targets[0].index);
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
-        return setActive(targets[targets.length - 1].index);
+        // The lowest section on the page, which is not necessarily the highest-numbered one.
+        const lowest = targets.reduce((a, b) =>
+          b.el.getBoundingClientRect().top > a.el.getBoundingClientRect().top ? b : a,
+        );
+        return setActive(lowest.index);
       }
       const line = window.innerHeight * 0.35;
       let best = targets[0].index;
