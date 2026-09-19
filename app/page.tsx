@@ -24,9 +24,9 @@ export default function Home() {
             <PerformanceData />
           </div>
         </main>
+        <Contact className="mt-3" />
         <OpenSource className="mt-3" />
         <SelectedProjects className="mt-3" />
-        <Contact className="mt-3" />
         <TechStack className="mt-3" />
         <Message className="mt-3" />
         <SystemFooter />

@@ -1,11 +1,61 @@
+import type { ComponentType } from "react";
+import {
+  AWS,
+  Azure,
+  CSS3,
+  ClaudeAI,
+  CSharp,
+  Docker,
+  Git,
+  GitHubCopilot,
+  GitHubLight,
+  HTML5,
+  JavaScript,
+  Jira,
+  Linux,
+  MongoDB,
+  MySQL,
+  NextJs,
+  PostgreSQL,
+  Postman,
+  React as ReactLogo,
+  ShadcnUI,
+  Swagger,
+  TailwindCSS,
+  TypeScript,
+} from "developer-icons";
+import {
+  AgentIcon,
+  AzureOpenAiIcon,
+  EmbeddingsIcon,
+  GeminiIcon,
+  LlmIcon,
+  PgVectorIcon,
+  RagIcon,
+  ToolCallIcon,
+  VectorSearchIcon,
+  WorkflowIcon,
+} from "@/components/icons/AiIcons";
+
+export type TechIcon = ComponentType<{ size?: number; className?: string }>;
+
+/**
+ * How an icon is drawn on the dark card:
+ * - "brand": a logo from `developer-icons`, greyed at rest and in full colour on hover
+ * - "mono":  a single dark colour (e.g. black, dark teal); forced to a white silhouette
+ * - "invert": dark logo on a dark plate (or dark text); colours inverted so it reads on dark cards
+ * - "wire":  our own stroke-only icon; muted at rest, accent on hover
+ */
+export type TechIconStyle = "brand" | "mono" | "invert" | "wire";
+
 export interface Technology {
   name: string;
   /**
-   * Optional icon path under /public (SVG or PNG), e.g. "/icons/tech/react.svg".
-   * Without it the card shows a fixed-size placeholder slot, so swapping icons in
-   * later never shifts the layout.
+   * Optional icon component. Without one the card shows a fixed-size dashed placeholder slot, so
+   * adding an icon later never shifts the layout.
    */
-  icon?: string;
+  icon?: TechIcon;
+  iconStyle?: TechIconStyle;
 }
 
 export interface TechCategory {
@@ -16,80 +66,89 @@ export interface TechCategory {
   items: readonly Technology[];
 }
 
-const tech = (name: string): Technology => ({ name });
+const tech = (name: string, icon?: TechIcon, iconStyle: TechIconStyle = "brand"): Technology =>
+  icon ? { name, icon, iconStyle } : { name };
 
 /**
  * Only technologies, tools and practices actually used. Every technology appears in exactly
- * one category. Categories intentionally have different numbers of items.
+ * one category. Categories intentionally have different numbers of items. Items without an icon
+ * (no matching logo in developer-icons) keep the placeholder slot.
  */
 export const techStack: readonly TechCategory[] = [
   {
     id: "backend",
     label: "BACKEND & APIs",
     items: [
-      "C#",
-      "ASP.NET Core",
-      ".NET Web API",
-      "Entity Framework Core",
-      "REST APIs",
-      "JWT Authentication",
-      "RBAC",
-      "API Architecture",
-    ].map(tech),
+      tech("C#", CSharp),
+      tech("ASP.NET Core"),
+      tech(".NET Web API"),
+      tech("Entity Framework Core"),
+      tech("REST APIs"),
+      tech("JWT Authentication"),
+      tech("RBAC"),
+      tech("API Architecture"),
+    ],
   },
   {
     id: "ai",
     label: "AI ENGINEERING",
     primary: true,
     items: [
-      "LLM Integration",
-      "AI Agents",
-      "Agent Workflows",
-      "Tool Calling",
-      "RAG",
-      "Embeddings",
-      "Vector Search",
-      "pgvector",
-      "Azure OpenAI",
-      "Gemini API",
-    ].map(tech),
+      tech("LLM Integration", LlmIcon, "wire"),
+      tech("AI Agents", AgentIcon, "wire"),
+      tech("Agent Workflows", WorkflowIcon, "wire"),
+      tech("Tool Calling", ToolCallIcon, "wire"),
+      tech("RAG", RagIcon, "wire"),
+      tech("Embeddings", EmbeddingsIcon, "wire"),
+      tech("Vector Search", VectorSearchIcon, "wire"),
+      tech("pgvector", PgVectorIcon, "wire"),
+      tech("Azure OpenAI", AzureOpenAiIcon, "wire"),
+      tech("Gemini API", GeminiIcon, "wire"),
+    ],
   },
   {
     id: "frontend",
     label: "FRONTEND",
     items: [
-      "React",
-      "TypeScript",
-      "JavaScript",
-      "Next.js",
-      "Tailwind CSS",
-      "shadcn/ui",
-      "HTML5",
-      "CSS3",
-    ].map(tech),
+      tech("React", ReactLogo),
+      tech("TypeScript", TypeScript),
+      tech("JavaScript", JavaScript),
+      tech("Next.js", NextJs, "invert"),
+      tech("Tailwind CSS", TailwindCSS),
+      tech("shadcn/ui", ShadcnUI, "invert"),
+      tech("HTML5", HTML5),
+      tech("CSS3", CSS3),
+    ],
   },
   {
     id: "data",
     label: "DATA & STORAGE",
-    items: ["PostgreSQL", "MySQL", "SQLite", "MongoDB"].map(tech),
+    items: [tech("PostgreSQL", PostgreSQL), tech("MySQL", MySQL, "mono"), tech("SQLite"), tech("MongoDB", MongoDB)],
   },
   {
     id: "cloud",
     label: "CLOUD & DEVOPS",
-    items: ["Azure", "AWS", "Docker", "GitHub Actions", "CI/CD", "Automated Testing"].map(tech),
+    items: [
+      tech("Azure", Azure),
+      tech("AWS", AWS, "invert"),
+      tech("Docker", Docker),
+      tech("GitHub Actions"),
+      tech("CI/CD"),
+      tech("Automated Testing"),
+    ],
   },
   {
     id: "tools",
     label: "TOOLS & ENGINEERING",
     items: [
-      "Git",
-      "GitHub",
-      "Swagger",
-      "Postman",
-      "Linux",
-      "Claude Code",
-      "GitHub Copilot",
-      "Jira",
-    ].map(tech),
+      tech("Git", Git),
+      tech("GitHub", GitHubLight),
+      tech("Swagger", Swagger),
+      tech("Postman", Postman),
+      tech("Linux", Linux),
+      tech("Claude Code", ClaudeAI),
+      tech("GitHub Copilot", GitHubCopilot, "mono"),
+      tech("Jira", Jira),
+    ],
   },
 ];

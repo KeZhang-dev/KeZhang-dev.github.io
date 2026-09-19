@@ -36,8 +36,10 @@ lib/          cn.ts, motion.ts (shared variants / easing)
   (edit the text freely; keep ten). The graph layout is generated in `lib/network.ts` and rendered on one
   canvas in `components/DataVisualization.tsx`; the readout panel is `components/NodeInfoPanel.tsx`.
 - **Tech stack (005)** — `data/techStack.ts` holds the categories and technology names (no levels or years by
-  design). To add a real icon, put an SVG/PNG in `public/icons/tech/` and set `icon: "/icons/tech/react.svg"`
-  on that technology; the 24px icon slot is fixed, so nothing shifts. Category placement on the desktop grid
+  design). Icons come from the `developer-icons` package
+  (import a component in `data/techStack.ts` and pass it to `tech(name, Icon)`; use style `"mono"` / `"invert"` for
+  logos that are too dark on the dark cards). The AI_ENGINEERING icons are our own wireframe SVGs in
+  `components/icons/AiIcons.tsx`. Items with no match keep the dashed placeholder; the 24px slot is fixed, so nothing shifts. Category placement on the desktop grid
   is in the `LAYOUT` map at the top of `components/TechStack.tsx`.
 - **Open source (006)** — sits above the projects. Stat values are hardcoded in `data/openSource.ts` (no
   API). The heatmap (`components/ContributionMap.tsx`) is a sample pattern, not real contribution data.

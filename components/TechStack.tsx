@@ -1,5 +1,4 @@
 import { Cpu } from "lucide-react";
-import Image from "next/image";
 import * as motion from "motion/react-client";
 import { DataRain } from "@/components/DataRain";
 import { SectionHeader } from "@/components/SectionHeader";
@@ -112,7 +111,7 @@ function TechCard({ item }: { item: Technology }) {
         <DataRain variant="compact" />
       </div>
       <div className="relative flex h-full items-center gap-2.5 px-2.5">
-        <TechIcon icon={item.icon} />
+        <TechIcon item={item} />
         <span className="line-clamp-3 min-w-0 text-[12.5px] font-medium leading-[1.15] text-soft transition-colors duration-200 group-hover:text-fg">
           {item.name}
         </span>
@@ -121,15 +120,31 @@ function TechCard({ item }: { item: Technology }) {
   );
 }
 
-/** Fixed 24px slot: the layout is identical with the placeholder or a real icon. */
-function TechIcon({ icon }: { icon?: string }) {
+/**
+ * Fixed 24px slot: the layout is identical with the placeholder or a real icon. Brand logos are
+ * greyed until hover; our own wireframe icons follow the card's text colour.
+ */
+function TechIcon({ item }: { item: Technology }) {
+  const { icon: Icon, iconStyle } = item;
   return (
     <span
       aria-hidden="true"
-      className="grid size-6 shrink-0 place-items-center border border-dashed border-line-strong transition-colors duration-200 group-hover:border-accent/50"
+      className={cn(
+        "grid size-6 shrink-0 place-items-center border border-line-strong transition-colors duration-200 group-hover:border-accent/50",
+        !Icon && "border-dashed",
+      )}
     >
-      {icon ? (
-        <Image src={icon} alt="" width={16} height={16} unoptimized className="size-4 object-contain" />
+      {Icon ? (
+        <Icon
+          size={iconStyle === "wire" ? 18 : 16}
+          className={cn(
+            "transition-[filter,opacity,color] duration-200",
+            iconStyle === "wire" && "text-muted group-hover:text-accent",
+            iconStyle === "mono" && "opacity-80 brightness-0 invert group-hover:opacity-100",
+            iconStyle === "invert" && "opacity-75 grayscale invert group-hover:opacity-100",
+            iconStyle === "brand" && "opacity-75 grayscale group-hover:opacity-100 group-hover:grayscale-0",
+          )}
+        />
       ) : (
         <span className="size-[3px] bg-dim transition-colors duration-200 group-hover:bg-accent" />
       )}
