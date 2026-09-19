@@ -119,8 +119,8 @@ function TechCard({ item }: { item: Technology }) {
 }
 
 /**
- * Fixed 24px slot: the layout is identical with the placeholder or a real icon. Brand logos are
- * greyed until hover; our own wireframe icons follow the card's text colour.
+ * Fixed 24px slot: the layout is identical with the placeholder or a real icon. Brand logos show
+ * full colour at rest; our own wireframe icons follow the card's text colour.
  */
 function TechIcon({ item }: { item: Technology }) {
   const { icon: Icon, iconStyle } = item;
@@ -140,7 +140,7 @@ function TechIcon({ item }: { item: Technology }) {
             iconStyle === "wire" && "text-muted group-hover:text-accent",
             iconStyle === "mono" && "opacity-80 brightness-0 invert group-hover:opacity-100",
             iconStyle === "invert" && "opacity-75 grayscale invert group-hover:opacity-100",
-            iconStyle === "brand" && "opacity-75 grayscale group-hover:opacity-100 group-hover:grayscale-0",
+            iconStyle === "brand" && "opacity-90 group-hover:opacity-100",
           )}
         />
       ) : (

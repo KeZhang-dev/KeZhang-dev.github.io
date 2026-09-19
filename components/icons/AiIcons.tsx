@@ -130,10 +130,12 @@ export const AzureOpenAiIcon = (p: WireIconProps) => (
   </Wire>
 );
 
-/** Four-point star (the Gemini mark, drawn as an outline) with a small companion. */
-export const GeminiIcon = (p: WireIconProps) => (
+/** Continuous document split into discrete blocks. */
+export const ChunkingIcon = (p: WireIconProps) => (
   <Wire {...p}>
-    <path d="M11 2.5C11 8 14 11 19.5 11 14 11 11 14 11 19.5 11 14 8 11 2.5 11 8 11 11 8 11 2.5z" />
-    <path d="M19 16.5c0 1.5.9 2.5 2.5 2.5-1.6 0-2.5 1-2.5 2.5 0-1.5-.9-2.5-2.5-2.5 1.6 0 2.5-1 2.5-2.5z" />
+    <path d="M3 5.5h18M3 18.5h18" />
+    <rect x="3" y="9" width="5" height="6" rx="1" />
+    <rect x="9.5" y="9" width="5" height="6" rx="1" />
+    <rect x="16" y="9" width="5" height="6" rx="1" />
   </Wire>
 );
