@@ -39,13 +39,17 @@ lib/          cn.ts, motion.ts (shared variants / easing)
   design). To add a real icon, put an SVG/PNG in `public/icons/tech/` and set `icon: "/icons/tech/react.svg"`
   on that technology; the 24px icon slot is fixed, so nothing shifts. Category placement on the desktop grid
   is in the `LAYOUT` map at the top of `components/TechStack.tsx`.
-- **Open source (008)** — sits above 007 on the page. Stat values are hardcoded in `data/openSource.ts` (no
+- **Open source (006)** — sits between the tech stack and the projects. Stat values are hardcoded in `data/openSource.ts` (no
   API). The heatmap (`components/ContributionMap.tsx`) is a sample pattern, not real contribution data.
 - **Selected projects (007)** — `data/projects.ts`. Per project: `poster: { src, alt }` (drop the image in
   `public/images/projects/`; the 16:5 frame stays fixed and the image is cropped with `object-cover`),
   `github` and `demo` URLs (until set, the buttons show as disabled), and `tech`. Wingman's `tech` is `null`
   until its stack is confirmed. The reserved slot (04) becomes a real card by removing `reserved` and filling it in.
-- **Top nav / location** — `data/navigation.ts`. 001–005, 007 and 008 are live; 006 and 009 are reserved slots (dimmed,
+- **Contact (008)** — `data/contact.ts` (email, GitHub, LinkedIn, location, and the decoy strings for the
+  LOCATION hover glitch, which is cosmetic only: no geolocation or network calls).
+- **CV button (Biography)** — put the PDF under `public/` (e.g. `public/cv/Ke_Zhang_CV.pdf`) and set
+  `cv: { href: "/cv/Ke_Zhang_CV.pdf" }` in `data/profile.ts`. Until then the button shows as disabled.
+- **Top nav / location** — `data/navigation.ts`. 001–008 are live; 009 is a reserved slot (dimmed,
   non-interactive) until you give them a `target` element id. The clock uses the `Pacific/Auckland` time zone.
 - **Colours** — tokens in the `@theme` block of `app/globals.css` (accent is `#49B17F`).
 

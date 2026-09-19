@@ -1,4 +1,5 @@
 import { Biography } from "@/components/Biography";
+import { Contact } from "@/components/Contact";
 import { DeveloperProfile } from "@/components/DeveloperProfile";
 import { PerformanceData } from "@/components/PerformanceData";
 import { Principles } from "@/components/Principles";
@@ -25,6 +26,7 @@ export default function Home() {
         <TechStack className="mt-3" />
         <OpenSource className="mt-3" />
         <SelectedProjects className="mt-3" />
+        <Contact className="mt-3" />
         <SystemFooter />
       </div>
     </SystemShell>

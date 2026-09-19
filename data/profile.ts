@@ -24,6 +24,11 @@ export const profile = {
     { label: "EXPERIENCE", value: "Software Development" },
     { label: "FOCUS", value: "Backend · AI Agents" },
   ],
+  /**
+   * CV download. Set `href` to a file under /public (e.g. "/cv/Ke_Zhang_CV.pdf"). While it is
+   * `null` the DOWNLOAD CV button shows as disabled instead of linking to a missing file.
+   */
+  cv: { href: null as string | null },
   status: { badge: "OPEN", detail: "OPEN TO OPPORTUNITIES" },
 
   biography: {

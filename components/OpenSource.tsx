@@ -9,7 +9,7 @@ import { reveal } from "@/lib/motion";
 export function OpenSource({ className }: { className?: string }) {
   return (
     <motion.section
-      id="sec-008"
+      id="sec-006"
       variants={reveal}
       aria-labelledby="open-source"
       className={cn("frame-corners scroll-mt-20 border border-line bg-panel/70", className)}
@@ -17,7 +17,7 @@ export function OpenSource({ className }: { className?: string }) {
       <SectionHeader
         id="open-source"
         label="OPEN_SOURCE"
-        index="008"
+        index="006"
         icon={GitBranch}
         description="BUILDING IN PUBLIC AND CONTRIBUTING TO THE ECOSYSTEM."
       />
