@@ -29,8 +29,10 @@ interface DataVisualizationProps {
  * NODE_MAP: a slowly deforming knowledge graph drawn on one canvas (no per-node DOM).
  * Topology is fixed; node positions are driven by layered procedural motion (lobes drifting,
  * axis stretching, breathing, per-node orbits) so the silhouette never settles. Ten nodes are
- * interactive soft skills: hover highlights, click opens a readout panel. The cursor gently turns
- * the whole structure. Pauses off-screen / on hidden tab; frozen morph under reduced motion.
+ * interactive soft skills. They are always "live" (steady glow plus a slow, staggered sonar ping),
+ * independent of the pointer; hover only adds a faint ring/edge accent (no size change) and click
+ * opens a readout panel. The cursor gently turns the whole structure. Pauses off-screen / on hidden
+ * tab; frozen morph under reduced motion.
  */
 export function DataVisualization({ className }: DataVisualizationProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -77,7 +79,7 @@ export function DataVisualization({ className }: DataVisualizationProps) {
     if (!wrap || !canvas || !ctx) return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const { nodes, edges, adjacency, skillNodes, lobeParams } = network;
+    const { nodes, edges, skillNodes, lobeParams } = network;
     const N = nodes.length;
     const scr = screenRef.current.scr;
     const skillOf = new Int8Array(N).fill(-1);
@@ -85,7 +87,6 @@ export function DataVisualization({ className }: DataVisualizationProps) {
 
     const depth = new Float32Array(N);
     const hover = new Float32Array(N); // eased hover highlight
-    const near = new Float32Array(N); // eased "neighbour of hovered" reaction
     const active = new Float32Array(N); // eased "selected"
     const order = Array.from({ length: N }, (_, i) => i);
     const lobeShift = new Float32Array(LOBE_COUNT * 3);
@@ -98,7 +99,6 @@ export function DataVisualization({ className }: DataVisualizationProps) {
 
     const pointer = { x: 0, y: 0, nx: 0, ny: 0, sx: 0, sy: 0, presence: 0, target: 0, touch: false };
     let hoverNode = -1;
-    let pullNode = -1;
     let width = 0;
     let height = 0;
     let raf = 0;
@@ -215,30 +215,13 @@ export function DataVisualization({ className }: DataVisualizationProps) {
       const hoverTarget =
         hoverNode >= 0 ? hoverNode : focusRef.current >= 0 ? skillNodes[focusRef.current] : -1;
       const activeNode = activeRef.current >= 0 ? skillNodes[activeRef.current] : -1;
-      if (hoverTarget >= 0) pullNode = hoverTarget;
       const ease = Math.min(1, dt * 9);
       for (let i = 0; i < N; i++) {
         hover[i] += ((i === hoverTarget ? 1 : 0) - hover[i]) * ease;
-        near[i] +=
-          ((hoverTarget >= 0 && adjacency[hoverTarget * N + i] ? 1 : 0) - near[i]) * ease * 0.8;
         active[i] += ((i === activeNode ? 1 : 0) - active[i]) * Math.min(1, dt * 6);
       }
 
-      // Subtle screen-space reactions: neighbours lean toward the hovered node; nodes near the
-      // cursor drift a few pixels toward it. Edges follow, so the structure is preserved.
-      if (pullNode >= 0) {
-        const px = scr[pullNode * 2];
-        const py = scr[pullNode * 2 + 1];
-        for (let i = 0; i < N; i++) {
-          if (i === pullNode || near[i] < 0.01) continue;
-          const dx = px - scr[i * 2];
-          const dy = py - scr[i * 2 + 1];
-          const d = Math.hypot(dx, dy) || 1;
-          const shift = Math.min(5 * near[i], d * 0.25);
-          scr[i * 2] += (dx / d) * shift;
-          scr[i * 2 + 1] += (dy / d) * shift;
-        }
-      }
+      // Nodes near the cursor drift a few pixels toward it; edges follow, so the structure holds.
       if (pointer.presence > 0.01) {
         for (let i = 0; i < N; i++) {
           const dx = pointer.x - scr[i * 2];
@@ -261,7 +244,14 @@ export function DataVisualization({ className }: DataVisualizationProps) {
         const by = scr[eb * 2 + 1];
         const len = Math.hypot(bx - ax, by - ay);
         const avgDepth = (depth[ea] + depth[eb]) / 2;
-        const hl = Math.max(hover[ea], hover[eb], active[ea] * 0.75, active[eb] * 0.75);
+        // Edges touching a skill node are always slightly lit; hover only adds a little on top.
+        const hl = Math.max(
+          skillOf[ea] >= 0 || skillOf[eb] >= 0 ? 0.35 : 0,
+          0.6 * hover[ea],
+          0.6 * hover[eb],
+          active[ea] * 0.75,
+          active[eb] * 0.75,
+        );
         const alpha = (0.07 + avgDepth * 0.22) * (1 - Math.min(1, len / maxLen) * 0.65) * (1 + hl * 2.4);
         ctx.globalAlpha = Math.min(0.85, alpha);
         ctx.lineWidth = 0.6 + 0.6 * hl;
@@ -295,31 +285,41 @@ export function DataVisualization({ className }: DataVisualizationProps) {
         const y = scr[i * 2 + 1];
         const d = depth[i];
         const h = hover[i];
-        const r = (skill >= 0 ? 2.3 : nodes[i].size * (0.65 + 0.6 * d)) + 1.4 * h + 0.6 * active[i];
-        const base = skill >= 0 ? 0.7 + 0.3 * d : 0.18 + 0.6 * d;
-        const alpha = Math.min(1, base + 0.3 * h + 0.18 * near[i]);
 
-        if (skill >= 0 && h > 0.02) {
-          ctx.globalAlpha = 0.12 * h;
+        if (skill < 0) {
+          ctx.globalAlpha = 0.18 + 0.6 * d;
           ctx.beginPath();
-          ctx.arc(x, y, r + 9, 0, TAU);
+          ctx.arc(x, y, nodes[i].size * (0.65 + 0.6 * d), 0, TAU);
           ctx.fill();
+          continue;
         }
-        ctx.globalAlpha = alpha;
+
+        // Skill nodes: fixed size, always lit. Hover never changes the radius.
+        const r = 2.8 + 0.6 * active[i];
+        const glow = 0.5 + 0.5 * Math.sin(t * 0.8 + skill * 2.1);
+        ctx.globalAlpha = 0.09 + 0.07 * glow + 0.06 * h;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 8, 0, TAU);
+        ctx.fill();
+
+        ctx.globalAlpha = 0.85 + 0.15 * d;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, TAU);
         ctx.fill();
 
-        if (skill >= 0) {
-          // Faint ring marks the ten interactive nodes without labelling them.
-          ctx.globalAlpha = 0.16 + 0.06 * Math.sin(t * 0.9 + skill) + 0.55 * h + 0.4 * active[i];
-          ctx.beginPath();
-          ctx.arc(x, y, r + 3.5 + 3 * h, 0, TAU);
-          ctx.stroke();
-          if (active[i] > 0.02) {
-            ctx.globalAlpha = 0.85 * active[i];
-            ctx.strokeRect(x - 7.5, y - 7.5, 15, 15);
-          }
+        // Steady ring plus a slow sonar ping; each node runs on its own phase.
+        ctx.globalAlpha = 0.3 + 0.1 * glow + 0.3 * h + 0.35 * active[i];
+        ctx.beginPath();
+        ctx.arc(x, y, r + 3.5, 0, TAU);
+        ctx.stroke();
+        const ping = (t * 0.36 + skill * 0.37) % 1;
+        ctx.globalAlpha = 0.34 * (1 - ping) ** 1.6;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 4 + 10 * ping, 0, TAU);
+        ctx.stroke();
+        if (active[i] > 0.02) {
+          ctx.globalAlpha = 0.85 * active[i];
+          ctx.strokeRect(x - 7.5, y - 7.5, 15, 15);
         }
       }
 

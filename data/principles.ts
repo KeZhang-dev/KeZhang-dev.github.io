@@ -4,10 +4,10 @@ export interface Principle {
 }
 
 export const principles: readonly Principle[] = [
-  { id: "01", title: "BUILD WITH CLARITY" },
-  { id: "02", title: "REDUCE UNNECESSARY COMPLEXITY" },
-  { id: "03", title: "DESIGN REUSABLE SYSTEMS" },
-  { id: "04", title: "PRIORITIZE SPEED AND USABILITY" },
-  { id: "05", title: "SHIP STABLE AND MAINTAINABLE SOLUTIONS" },
-  { id: "06", title: "THINK IN COMPONENTS, NOT PAGES" },
+  { id: "01", title: "OWN THE OUTCOME" },
+  { id: "02", title: "KEEP IT PRACTICAL" },
+  { id: "03", title: "MAKE COMPLEXITY EASIER" },
+  { id: "04", title: "BUILD FOR REAL USERS" },
+  { id: "05", title: "COMMUNICATE CLEARLY" },
+  { id: "06", title: "LEARN BY SHIPPING" },
 ];

@@ -22,18 +22,21 @@ export const profile = {
 
   metadata: [
     { label: "EXPERIENCE", value: "Software Development" },
-    { label: "FOCUS", value: "Backend · AI" },
+    { label: "FOCUS", value: "Backend · AI Agents" },
   ],
   status: { badge: "OPEN", detail: "OPEN TO OPPORTUNITIES" },
 
   biography: {
-    headline: "ENGINEERING CLARITY THROUGH CODE, SYSTEMS, AND INTERFACES.",
+    headline: "BUILDING BACKENDS AND AI AGENTS THAT WORK.",
     paragraphs: [
       "I'm a software developer focused on backend development and AI-enabled applications, with experience building practical software using C#, .NET, React, databases, cloud services, and LLMs.",
-      "I enjoy turning technical and business requirements into practical software solutions, with a particular interest in backend engineering and AI agent development.",
+      "I like turning unclear requirements into practical solutions, taking ownership from idea to implementation, and keeping communication clear across technical and business contexts. I learn quickly, work independently, and enjoy figuring out how technology can solve problems that actually matter.",
     ],
-    highlight:
-      "My strongest work happens where engineering, product thinking, and practical AI meet.",
+    /** Easter-egg alert shown under the biography. The icon is drawn by the component. */
+    warning: {
+      label: "WARNING:",
+      text: "THIS SUBJECT IS CURRENTLY ONE OF THE WORLD'S MOST WANTED BUG DEVELOPERS!",
+    },
   },
 
   /**
@@ -41,9 +44,9 @@ export const profile = {
    * Replace with real figures before presenting them as achievements.
    */
   metrics: [
-    { value: "03+", label: "PROJECTS" },
-    { value: "01", label: "AI AGENT" },
-    { value: "01", label: "MASTER'S DEGREE" },
+    { value: "04+", label: "PROJECTS" },
+    { value: "02", label: "AI AGENTS" },
+    { value: "02+", label: "EXPERIENCE" },
     { value: "∞", label: "CURIOSITY" },
   ] satisfies Metric[],
 };
