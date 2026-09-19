@@ -119,8 +119,8 @@ function TechCard({ item }: { item: Technology }) {
 }
 
 /**
- * Fixed 24px slot: the layout is identical with the placeholder or a real icon. Brand logos show
- * full colour at rest; our own wireframe icons follow the card's text colour.
+ * Fixed 40px slot: the layout is identical with the placeholder or a real icon. Brand logos show
+ * full colour at rest; our own wireframe icons render in the accent colour (#49B17F) at rest.
  */
 function TechIcon({ item }: { item: Technology }) {
   const { icon: Icon, iconStyle } = item;
@@ -128,16 +128,16 @@ function TechIcon({ item }: { item: Technology }) {
     <span
       aria-hidden="true"
       className={cn(
-        "grid size-6 shrink-0 place-items-center border border-line-strong transition-colors duration-200 group-hover:border-accent/50",
+        "grid size-10 shrink-0 place-items-center border border-line-strong transition-colors duration-200 group-hover:border-accent/50",
         !Icon && "border-dashed",
       )}
     >
       {Icon ? (
         <Icon
-          size={iconStyle === "wire" ? 18 : 16}
+          size={32}
           className={cn(
             "transition-[filter,opacity,color] duration-200",
-            iconStyle === "wire" && "text-muted group-hover:text-accent",
+            iconStyle === "wire" && "text-accent",
             iconStyle === "mono" && "opacity-80 brightness-0 invert group-hover:opacity-100",
             iconStyle === "invert" && "opacity-75 grayscale invert group-hover:opacity-100",
             iconStyle === "brand" && "opacity-90 group-hover:opacity-100",

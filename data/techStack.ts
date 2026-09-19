@@ -21,7 +21,6 @@ import {
   Postman,
   Python,
   React as ReactLogo,
-  ShadcnUI,
   Swagger,
   TailwindCSS,
   TypeScript,
@@ -39,15 +38,26 @@ import {
   VectorSearchIcon,
   WorkflowIcon,
 } from "@/components/icons/AiIcons";
+import {
+  AutomatedTestingIcon,
+  CiCdIcon,
+  DotNetCoreIcon,
+  DotNetWebApiIcon,
+  EfCoreIcon,
+  GitHubActionsIcon,
+  MaterialUIIcon,
+  RestApiIcon,
+  SQLiteIcon,
+} from "@/components/icons/BrandIcons";
 
 export type TechIcon = ComponentType<{ size?: number; className?: string }>;
 
 /**
  * How an icon is drawn on the dark card:
- * - "brand": a logo from `developer-icons`, greyed at rest and in full colour on hover
+ * - "brand": a full-colour logo, shown at rest with a slight opacity lift on hover
  * - "mono":  a single dark colour (e.g. black, dark teal); forced to a white silhouette
  * - "invert": dark logo on a dark plate (or dark text); colours inverted so it reads on dark cards
- * - "wire":  our own stroke-only icon; muted at rest, accent on hover
+ * - "wire":  our own stroke-only icon; drawn in the accent colour
  */
 export type TechIconStyle = "brand" | "mono" | "invert" | "wire";
 
@@ -83,13 +93,13 @@ export const techStack: readonly TechCategory[] = [
     label: "BACKEND & APIs",
     items: [
       tech("C#", CSharp),
-      tech("ASP.NET Core"),
-      tech(".NET Web API"),
-      tech("Entity Framework Core"),
+      tech("ASP.NET Core", DotNetCoreIcon),
+      tech(".NET Web API", DotNetWebApiIcon),
+      tech("Entity Framework Core", EfCoreIcon),
       tech("Python", Python),
       tech("Django", Django, "mono"),
       tech("Flask", FlaskLight),
-      tech("REST APIs"),
+      tech("REST APIs", RestApiIcon),
     ],
   },
   {
@@ -118,7 +128,7 @@ export const techStack: readonly TechCategory[] = [
       tech("JavaScript", JavaScript),
       tech("Next.js", NextJs, "invert"),
       tech("Tailwind CSS", TailwindCSS),
-      tech("shadcn/ui", ShadcnUI, "invert"),
+      tech("Material UI", MaterialUIIcon),
       tech("HTML5", HTML5),
       tech("CSS3", CSS3),
     ],
@@ -126,7 +136,12 @@ export const techStack: readonly TechCategory[] = [
   {
     id: "data",
     label: "DATA & STORAGE",
-    items: [tech("PostgreSQL", PostgreSQL), tech("MySQL", MySQL, "mono"), tech("SQLite"), tech("MongoDB", MongoDB)],
+    items: [
+      tech("PostgreSQL", PostgreSQL),
+      tech("MySQL", MySQL, "mono"),
+      tech("SQLite", SQLiteIcon),
+      tech("MongoDB", MongoDB),
+    ],
   },
   {
     id: "cloud",
@@ -135,9 +150,9 @@ export const techStack: readonly TechCategory[] = [
       tech("Azure", Azure),
       tech("AWS", AWS, "invert"),
       tech("Docker", Docker),
-      tech("GitHub Actions"),
-      tech("CI/CD"),
-      tech("Automated Testing"),
+      tech("GitHub Actions", GitHubActionsIcon),
+      tech("CI/CD", CiCdIcon),
+      tech("Automated Testing", AutomatedTestingIcon),
     ],
   },
   {
