@@ -31,6 +31,7 @@ export const projects: readonly Project[] = [
   {
     index: "01",
     name: "KONER",
+    poster: { src: "/images/projects/koner.svg", alt: "KONER project poster" },
     description:
       "An AI-powered time management agent that uses LLM-driven tool calling to analyse user time records, maintain conversational context, and propose schedule changes with user approval.",
     tech: ["ASP.NET CORE", "C#", "POSTGRESQL", "REACT", "TYPESCRIPT", "GEMINI API"],
@@ -40,6 +41,7 @@ export const projects: readonly Project[] = [
   {
     index: "02",
     name: "WINGMAN",
+    poster: { src: "/images/projects/wingman.svg", alt: "WINGMAN project poster" },
     description:
       "A genetics data platform designed to help users explore, manage, and compare genetic data and parameters through a practical product-focused interface.",
     // Wingman's stack has not been confirmed anywhere yet; add it here once it is.
@@ -50,6 +52,7 @@ export const projects: readonly Project[] = [
   {
     index: "03",
     name: "FOOTPRINT v2",
+    poster: { src: "/images/projects/footprint.svg", alt: "FOOTPRINT v2 project poster" },
     description:
       "A travel community platform for discovering, sharing, and managing travel experiences through a modern web application.",
     tech: [
@@ -69,6 +72,7 @@ export const projects: readonly Project[] = [
   {
     index: "04",
     name: "RESERVED SLOT",
+    poster: { src: "/images/projects/more.svg", alt: "More projects coming soon" },
     description: "Project in development. Details will be added soon.",
     tech: null,
     reserved: true,
