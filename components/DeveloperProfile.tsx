@@ -11,9 +11,10 @@ import { reveal } from "@/lib/motion";
 export function DeveloperProfile({ className }: { className?: string }) {
   return (
     <motion.section
+      id="sec-001"
       variants={reveal}
       aria-labelledby="developer-profile"
-      className={cn("flex flex-col", className)}
+      className={cn("flex scroll-mt-20 flex-col", className)}
     >
       <SectionHeader id="developer-profile" label="DEVELOPER_PROFILE" index="001" icon={Fingerprint} />
 
@@ -27,9 +28,9 @@ export function DeveloperProfile({ className }: { className?: string }) {
       </div>
 
       {/* Name + barcode */}
-      <div className="flex items-end justify-between gap-4 px-4 pb-5 sm:px-5">
+      <div className="flex items-start justify-between gap-4 px-4 pb-5 sm:px-5">
         <div className="min-w-0">
-          <h1 className="text-[clamp(2.25rem,3.4vw,3.25rem)] font-bold leading-[0.95] tracking-[-0.02em] text-fg">
+          <h1 className="text-[clamp(1.75rem,2.6vw,2.5rem)] font-bold leading-[0.95] tracking-[-0.02em] text-fg">
             {profile.name}
           </h1>
           <p className="t-label mt-3 text-accent">{profile.role}</p>
@@ -42,7 +43,7 @@ export function DeveloperProfile({ className }: { className?: string }) {
             ))}
           </p>
         </div>
-        <Barcode className="w-24 shrink-0" caption="KZ-001" />
+        <Barcode className="mt-0.5 h-7 w-20 shrink-0 min-[380px]:h-9 min-[380px]:w-28 sm:h-10 sm:w-32 lg:h-[22px] lg:w-16 xl:h-10 xl:w-32" />
       </div>
 
       {/* Technical metadata */}

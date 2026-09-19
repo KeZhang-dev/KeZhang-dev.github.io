@@ -1,7 +1,16 @@
 import { cn } from "@/lib/cn";
 
-const WIDTH = 96;
-const HEIGHT = 40;
+/**
+ * Coordinate space is 2x the rendered size (256 units -> 128px), so one unit is half a pixel.
+ * That lets bars go down to hairlines (0.5px) while the thickest stay a solid 3px.
+ */
+const WIDTH = 256;
+const HEIGHT = 80;
+
+/** Weighted pools: repeated values are more likely. Mostly hairline/thin, a few heavy bars. */
+const BAR_WIDTHS = [1, 1, 1, 1, 1, 2, 2, 2, 3, 4, 6];
+/** Mostly tight gaps, with occasional wider breaks. */
+const GAPS = [1, 1, 1, 1, 1, 2, 2, 3, 5, 8];
 
 function hash(seed: string): number {
   let h = 2166136261;
@@ -23,19 +32,18 @@ function rng(seed: number) {
   };
 }
 
+function pick(pool: number[], next: () => number): number {
+  return pool[Math.floor(next() * pool.length)];
+}
+
 function buildBars(seed: string) {
   const next = rng(hash(seed));
-  const bars: { x: number; w: number; h: number }[] = [];
+  const bars: { x: number; w: number }[] = [];
   let x = 0;
-  let i = 0;
   while (x < WIDTH) {
-    const w = Math.min(1 + Math.floor(next() * 3), WIDTH - x);
-    const guard = i < 2 || x + w >= WIDTH - 3;
-    // A few bars are shorter, like the segmented guard patterns on real codes.
-    const h = guard || next() > 0.16 ? HEIGHT : HEIGHT - 7 - Math.floor(next() * 5);
-    bars.push({ x, w, h });
-    x += w + 1 + Math.floor(next() * 2);
-    i++;
+    const w = Math.min(pick(BAR_WIDTHS, next), WIDTH - x);
+    bars.push({ x, w });
+    x += w + pick(GAPS, next);
   }
   return bars;
 }
@@ -43,30 +51,24 @@ function buildBars(seed: string) {
 interface BarcodeProps {
   /** Any string; the same seed always yields the same pattern. */
   seed?: string;
-  /** Tiny caption printed under the bars. */
-  caption?: string;
+  /** Size it from outside; keep roughly 3:1, e.g. `h-10 w-32`. */
   className?: string;
 }
 
-/** Decorative barcode generated as SVG (no image assets). Purely visual. */
-export function Barcode({ seed = "KE ZHANG", caption, className }: BarcodeProps) {
+/** Decorative identification barcode generated as SVG (no assets, no text). Purely visual. */
+export function Barcode({ seed = "KE ZHANG", className }: BarcodeProps) {
   const bars = buildBars(seed);
   return (
-    <div aria-hidden="true" className={cn("flex flex-col gap-1.5", className)}>
-      <svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        preserveAspectRatio="none"
-        shapeRendering="crispEdges"
-        className="h-10 w-full text-soft"
-        fill="currentColor"
-      >
-        {bars.map((b) => (
-          <rect key={b.x} x={b.x} y={0} width={b.w} height={b.h} />
-        ))}
-      </svg>
-      {caption && (
-        <span className="t-label text-[9px] leading-none tracking-[0.22em] text-dim">{caption}</span>
-      )}
-    </div>
+    <svg
+      aria-hidden="true"
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      preserveAspectRatio="none"
+      className={cn("block text-soft/80", className)}
+      fill="currentColor"
+    >
+      {bars.map((b) => (
+        <rect key={b.x} x={b.x} y={0} width={b.w} height={HEIGHT} />
+      ))}
+    </svg>
   );
 }

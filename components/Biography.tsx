@@ -7,7 +7,7 @@ import { reveal } from "@/lib/motion";
 export function Biography() {
   const { headline, paragraphs, highlight } = profile.biography;
   return (
-    <motion.section variants={reveal} aria-labelledby="biography">
+    <motion.section id="sec-002" className="scroll-mt-20" variants={reveal} aria-labelledby="biography">
       <SectionHeader id="biography" label="BIOGRAPHY" index="002" icon={FileText} />
       <div className="p-4 sm:p-6">
         <h3 className="max-w-[28ch] text-[clamp(1.35rem,2.2vw,2rem)] font-bold uppercase leading-[1.1] tracking-[-0.01em] text-fg">

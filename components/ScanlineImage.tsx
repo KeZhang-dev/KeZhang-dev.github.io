@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { DataRain } from "@/components/DataRain";
 import { cn } from "@/lib/cn";
 
 interface ScanlineImageProps {
@@ -9,36 +10,65 @@ interface ScanlineImageProps {
 }
 
 /**
- * Technical image frame: monochrome image, scanlines, faint green overlay and
- * thin green border. Fills its parent's size — size it via `className`.
+ * Technical image frame: monochrome portrait under a security-scan treatment
+ * (dense scanlines, moving sweep, green interference, rare flicker/glitch) and a
+ * hover-only data rain around the subject. Fills its parent — size it via `className`.
  */
 export function ScanlineImage({ src, alt, className }: ScanlineImageProps) {
   return (
     <div
+      data-rain-host
       className={cn(
-        "frame-corners relative isolate overflow-hidden border border-accent/50 bg-[#040505] [--corner-inset:6px]",
+        "group frame-corners relative isolate overflow-hidden border border-accent/50 bg-[#040505] [--corner-inset:6px]",
         className,
       )}
     >
-      {src ? (
-        <Image
-          src={src}
-          alt={alt}
-          fill
-          priority
-          sizes="(min-width: 1024px) 33vw, 100vw"
-          className="object-cover object-top brightness-90 contrast-125 grayscale"
-        />
-      ) : (
-        <Placeholder />
-      )}
+      <div className="absolute inset-0 animate-scan-flicker">
+        {src ? (
+          <Image
+            src={src}
+            alt={alt}
+            fill
+            priority
+            sizes="(min-width: 1024px) 33vw, 100vw"
+            className="object-cover object-top brightness-90 contrast-125 grayscale"
+          />
+        ) : (
+          <Placeholder />
+        )}
+      </div>
 
-      {/* Overlays: tint, vignette, scanlines, slow scan band. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-accent/[0.06]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgb(0_0_0/0.6)_100%)]" />
+        {/* Hover: data rain around (not over) the subject, screen-blended and very faint. */}
+        <div className="absolute inset-0 opacity-0 mix-blend-screen transition-opacity duration-700 [mask-image:radial-gradient(ellipse_65%_70%_at_50%_45%,transparent_15%,#000_80%)] group-hover:opacity-80">
+          <DataRain />
+        </div>
+
+        {/* Green tint + vignette keep the frame cohesive without hiding the subject. */}
+        <div className="absolute inset-0 bg-accent/[0.05]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_50%,rgb(0_0_0/0.55)_100%)]" />
+
+        {/* Digital interference: jittering green noise. */}
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="scan-noise absolute -inset-8 animate-scan-noise opacity-[0.07]" />
+        </div>
+
+        {/* Dense scanlines. */}
         <div className="scanlines absolute inset-0" />
-        <div className="absolute inset-x-0 top-0 h-1/3 animate-scan-band bg-gradient-to-b from-transparent via-accent/[0.07] to-transparent will-change-transform" />
+
+        {/* Moving sweep with a brighter leading edge. */}
+        <div className="absolute inset-x-0 top-0 h-1/4 animate-scan-band will-change-transform">
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent to-accent/[0.13]" />
+          <div className="absolute inset-x-0 bottom-0 h-px bg-accent/40" />
+        </div>
+
+        {/* Occasional interference strips. */}
+        <div className="absolute inset-0 overflow-hidden">
+          <span className="absolute inset-x-0 top-[22%] h-[2px] animate-scan-glitch bg-accent/30 [animation-delay:-1s]" />
+          <span className="absolute inset-x-0 top-[57%] h-[5px] animate-scan-glitch bg-accent/[0.14] [animation-delay:-4.5s]" />
+          <span className="absolute inset-x-0 top-[81%] h-px animate-scan-glitch bg-accent/40 [animation-delay:-7s]" />
+        </div>
+
         <span className="t-label absolute left-4 top-3.5 text-[9px] text-accent/70">IMG_001</span>
         <span className="t-label absolute bottom-3.5 right-4 text-[9px] text-dim">MONO / 100%</span>
       </div>

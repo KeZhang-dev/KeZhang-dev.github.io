@@ -6,7 +6,7 @@ import { reveal } from "@/lib/motion";
 
 export function Principles() {
   return (
-    <motion.section variants={reveal} aria-labelledby="principles">
+    <motion.section id="sec-003" className="scroll-mt-20" variants={reveal} aria-labelledby="principles">
       <SectionHeader id="principles" label="PRINCIPLES" index="003" icon={ListChecks} />
       <ol className="grid sm:grid-cols-2">
         {principles.map((p) => (

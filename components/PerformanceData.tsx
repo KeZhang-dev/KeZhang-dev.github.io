@@ -8,7 +8,7 @@ import { reveal } from "@/lib/motion";
 
 export function PerformanceData() {
   return (
-    <motion.section variants={reveal} aria-labelledby="performance-data">
+    <motion.section id="sec-004" className="scroll-mt-20" variants={reveal} aria-labelledby="performance-data">
       <SectionHeader
         id="performance-data"
         label="PERFORMANCE_DATA"
