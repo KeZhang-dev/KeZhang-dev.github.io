@@ -6,6 +6,9 @@ import type { ContactInput } from "@/lib/contactValidation";
  * no SDK). Server-only: it reads secrets from environment variables and must never be imported by
  * client components.
  *
+ * SECURITY: the API key is read only here, on the server, from `process.env.RESEND_API_KEY`. It is
+ * never hardcoded, never sent to the browser, and scrubbed from anything that gets logged.
+ *
  * Environment variables:
  *   RESEND_API_KEY      required  Resend API key
  *   CONTACT_TO_EMAIL    optional  recipient (defaults to the public address in data/contact.ts)
@@ -27,6 +30,11 @@ export class EmailDeliveryError extends Error {}
 export interface ComposedEmail {
   subject: string;
   text: string;
+}
+
+/** Remove every occurrence of a secret from text that may be logged. */
+function redact(text: string, secret: string): string {
+  return secret ? text.split(secret).join("[redacted]") : text;
 }
 
 /** Replace control characters with spaces so user input can never break a header/subject line. */
@@ -97,10 +105,14 @@ export async function sendContactEmail(data: ContactInput): Promise<void> {
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
     if (!response.ok) {
-      throw new EmailDeliveryError(`provider responded ${response.status}: ${await response.text()}`);
+      // The response body is logged for debugging, so scrub the key in case a provider echoes it.
+      throw new EmailDeliveryError(
+        redact(`provider responded ${response.status}: ${await response.text()}`, apiKey),
+      );
     }
   } catch (error) {
     if (error instanceof EmailDeliveryError) throw error;
-    throw new EmailDeliveryError(error instanceof Error ? error.message : "send failed");
+    // Only a redacted message is kept: the original error object is never logged or rethrown.
+    throw new EmailDeliveryError(redact(error instanceof Error ? error.message : "send failed", apiKey));
   }
 }

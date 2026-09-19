@@ -199,7 +199,17 @@ git-ignored; `.env.example` is the committed template.
 | `CONTACT_FROM_EMAIL` | No | Sender address, on a domain verified in Resend. Default is Resend's shared `onboarding@resend.dev`, which can only deliver to the email the Resend account was created with. |
 | `RESEND_API_URL` | No | Overrides the API endpoint. Intended for pointing tests at a local mock. |
 
+Minimal `.env.local` (placeholder shown; use your own key and never commit this file):
+
+```bash
+RESEND_API_KEY=your_resend_api_key_here
+```
+
 Restart the dev server after changing `.env.local`; Next.js only reads it at startup.
+
+**Secrets policy.** `.env*` is git-ignored (only `.env.example` is committed, with placeholders). The key is read only
+from `process.env.RESEND_API_KEY` in `lib/server/contactEmail.ts`, is never sent to the browser, and is scrubbed
+from anything logged. Never write a real key into the README, source files or `.env.example`.
 
 ## Contact Form Email Flow
 
