@@ -1,10 +1,11 @@
 import { Download, FileText, TriangleAlert } from "lucide-react";
 import * as motion from "motion/react-client";
-import { SectionHeader } from "@/components/SectionHeader";
+import { SectionHeader } from "@/components/layout/SectionHeader";
 import { profile } from "@/data/profile";
 import { cn } from "@/lib/cn";
 import { reveal } from "@/lib/motion";
 
+/** BIOGRAPHY (002): headline, DOWNLOAD CV action, two paragraphs and the easter-egg warning callout. */
 export function Biography() {
   const { headline, paragraphs, warning } = profile.biography;
   return (

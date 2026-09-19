@@ -1,3 +1,4 @@
+/** A working principle shown in the two-column PRINCIPLES list. */
 export interface Principle {
   id: string;
   title: string;

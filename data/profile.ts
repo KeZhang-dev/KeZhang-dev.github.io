@@ -4,11 +4,16 @@ export interface ProfileImage {
   alt: string;
 }
 
+/** One PERFORMANCE_DATA figure. `value` is a display string so "04+" and "∞" render as written. */
 export interface Metric {
   value: string;
   label: string;
 }
 
+/**
+ * Content for DEVELOPER_PROFILE, BIOGRAPHY and PERFORMANCE_DATA. All copy shown in those sections
+ * lives here so it can be edited without touching components.
+ */
 export const profile = {
   name: "KE ZHANG",
   role: "SOFTWARE DEVELOPER",
@@ -29,7 +34,7 @@ export const profile = {
    * `null` the DOWNLOAD CV button shows as disabled instead of linking to a missing file.
    */
   cv: { href: "/cv/Ke_Zhang_CV.pdf" as string | null },
-  status: { badge: "OPEN", detail: "OPEN TO OPPORTUNITIES" },
+  status: { detail: "OPEN TO OPPORTUNITIES" },
 
   biography: {
     headline: "BUILDING BACKENDS AND AI AGENTS THAT WORK.",
@@ -45,8 +50,8 @@ export const profile = {
   },
 
   /**
-   * PLACEHOLDER values — rendered with a visible "PLACEHOLDER_DATA" flag.
-   * Replace with real figures before presenting them as achievements.
+   * PERFORMANCE_DATA figures (four cells in a 2x2 grid). The section header still carries a
+   * "PLACEHOLDER_DATA" tag; remove it in sections/PerformanceData.tsx once these are final.
    */
   metrics: [
     { value: "04+", label: "PROJECTS" },

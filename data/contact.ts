@@ -1,3 +1,4 @@
+/** Public contact details, shown in the CONTACT section and reused as the default mail recipient. */
 export const contact = {
   email: "kzhangdevnz@gmail.com",
   github: {
@@ -15,7 +16,7 @@ export const contact = {
  * Decoy strings for the LOCATION hover glitch. Purely cosmetic: nothing here is read from the
  * browser, and no geolocation or network request is involved.
  */
-export const fakeLocations: readonly string[] = [
+export const decoyLocations: readonly string[] = [
   "Tokyo, Japan",
   "Berlin, Germany",
   "New York, USA",

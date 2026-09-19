@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { BootScreen } from "@/components/BootScreen";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { BootScreen } from "@/components/layout/BootScreen";
 import { stagger } from "@/lib/motion";
 
 /**
@@ -14,6 +14,7 @@ export function SystemShell({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const handleComplete = useCallback(() => setReady(true), []);
 
+  // Lock page scroll while the boot overlay covers the screen.
   useEffect(() => {
     document.body.style.overflow = ready ? "" : "hidden";
     return () => {
@@ -22,11 +23,13 @@ export function SystemShell({ children }: { children: ReactNode }) {
   }, [ready]);
 
   return (
+    // reducedMotion="user": motion transforms are skipped for visitors who prefer reduced motion.
     <MotionConfig reducedMotion="user">
       <motion.div
         initial="hidden"
         animate={ready ? "show" : "hidden"}
         variants={stagger}
+        // `inert` keeps the hidden profile out of the tab order / accessibility tree during boot.
         inert={!ready}
       >
         {children}

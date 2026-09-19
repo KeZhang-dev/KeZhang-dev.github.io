@@ -1,11 +1,12 @@
 import { Mail } from "lucide-react";
 import * as motion from "motion/react-client";
-import { EmailCell, LinkCell, LocationCell } from "@/components/ContactCells";
-import { SectionHeader } from "@/components/SectionHeader";
+import { SectionHeader } from "@/components/layout/SectionHeader";
+import { EmailCell, LinkCell, LocationCell } from "@/components/widgets/ContactCells";
 import { contact } from "@/data/contact";
 import { cn } from "@/lib/cn";
 import { reveal } from "@/lib/motion";
 
+/** CONTACT (008): four independent data cells (email, GitHub, LinkedIn, location) in a 2x2 grid. */
 export function Contact({ className }: { className?: string }) {
   return (
     <motion.section

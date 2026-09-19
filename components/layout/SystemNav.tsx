@@ -1,97 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MapPin } from "lucide-react";
 import { motion } from "motion/react";
 import { location, navItems } from "@/data/navigation";
 import { system } from "@/data/system";
+import { useActiveSection } from "@/hooks/useActiveSection";
+import { useLocalTime } from "@/hooks/useLocalTime";
 import { cn } from "@/lib/cn";
 import { reveal } from "@/lib/motion";
 
-const timeFormat = new Intl.DateTimeFormat("en-GB", {
-  timeZone: location.timeZone,
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hourCycle: "h23",
-});
-
-function subscribeToClock(onChange: () => void) {
-  const id = window.setInterval(onChange, 250);
-  return () => window.clearInterval(id);
-}
-
-/** Current New Zealand time as HH:MM:SS. Renders a stable placeholder on the server. */
-function useNewZealandTime() {
-  return useSyncExternalStore(
-    subscribeToClock,
-    () => timeFormat.format(new Date()),
-    () => "--:--:--",
-  );
-}
-
-/** Which numbered section is "current": last one whose top has passed 35% of the viewport. */
-function useActiveSection() {
-  const [active, setActive] = useState(navItems[0].index);
-  const lockUntil = useRef(0);
-
-  useEffect(() => {
-    const targets = navItems.flatMap((item) => {
-      const el = item.target ? document.getElementById(item.target) : null;
-      return el ? [{ index: item.index, el }] : [];
-    });
-    let raf = 0;
-
-    const update = () => {
-      raf = 0;
-      if (performance.now() < lockUntil.current) return;
-      if (window.scrollY < 8) return setActive(targets[0].index);
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
-        // The lowest section on the page, which is not necessarily the highest-numbered one.
-        const lowest = targets.reduce((a, b) =>
-          b.el.getBoundingClientRect().top > a.el.getBoundingClientRect().top ? b : a,
-        );
-        return setActive(lowest.index);
-      }
-      const line = window.innerHeight * 0.35;
-      let best = targets[0].index;
-      let bestTop = -Infinity;
-      for (const { index, el } of targets) {
-        const top = el.getBoundingClientRect().top;
-        if (top <= line && top > bestTop) {
-          best = index;
-          bestTop = top;
-        }
-      }
-      setActive(best);
-    };
-    const schedule = () => {
-      raf ||= requestAnimationFrame(update);
-    };
-
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, []);
-
-  /** Set the active item immediately and ignore scroll-spy while the smooth scroll runs. */
-  const select = (index: string) => {
-    lockUntil.current = performance.now() + 900;
-    setActive(index);
-  };
-
-  return { active, select };
-}
-
 /** Sticky top bar: system mark, numbered section nav, location + local time. */
 export function SystemNav() {
-  const time = useNewZealandTime();
-  const { active, select } = useActiveSection();
+  const time = useLocalTime(location.timeZone);
+  const { active, select } = useActiveSection(navItems);
 
+  /**
+   * Smooth-scroll to the section ourselves (instead of the default anchor jump) so the highlight can
+   * be locked during the scroll. Falls back to the normal anchor behaviour if the target is missing.
+   */
   const jump = (event: React.MouseEvent<HTMLAnchorElement>, index: string, target: string) => {
     const el = document.getElementById(target);
     if (!el) return;
@@ -114,7 +40,7 @@ export function SystemNav() {
           <span className="hidden normal-case text-dim xl:inline">{system.version}</span>
         </div>
 
-        {/* Center: numbered section navigation */}
+        {/* Center: numbered section navigation. On small screens it wraps onto its own row. */}
         <nav
           aria-label="Sections"
           className="order-last col-span-2 border-t border-line px-2 py-1.5 lg:order-none lg:col-span-1 lg:border-t-0 lg:px-0 lg:py-0"
@@ -143,6 +69,7 @@ export function SystemNav() {
                       {item.index}
                     </a>
                   ) : (
+                    // Reserved slot: keeps the numbering visible but is not a link.
                     <span
                       aria-disabled="true"
                       title="Reserved"

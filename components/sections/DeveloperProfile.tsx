@@ -1,13 +1,14 @@
 import { Fingerprint } from "lucide-react";
 import * as motion from "motion/react-client";
-import { Barcode } from "@/components/Barcode";
-import { ScanlineImage } from "@/components/ScanlineImage";
-import { SectionHeader } from "@/components/SectionHeader";
-import { StatusIndicator } from "@/components/StatusIndicator";
+import { SectionHeader } from "@/components/layout/SectionHeader";
+import { Barcode } from "@/components/ui/Barcode";
+import { ScanlineImage } from "@/components/ui/ScanlineImage";
+import { StatusIndicator } from "@/components/ui/StatusIndicator";
 import { profile } from "@/data/profile";
 import { cn } from "@/lib/cn";
 import { reveal } from "@/lib/motion";
 
+/** DEVELOPER_PROFILE (001): scan-effect portrait, name + barcode, and the metadata rows. */
 export function DeveloperProfile({ className }: { className?: string }) {
   return (
     <motion.section

@@ -1,12 +1,13 @@
 import { ArrowUpRight, FolderGit2 } from "lucide-react";
-import Image from "next/image";
 import * as motion from "motion/react-client";
-import { DataRain } from "@/components/DataRain";
-import { SectionHeader } from "@/components/SectionHeader";
+import Image from "next/image";
+import { SectionHeader } from "@/components/layout/SectionHeader";
+import { DataRain } from "@/components/ui/DataRain";
 import { projects, type Project } from "@/data/projects";
 import { cn } from "@/lib/cn";
 import { reveal } from "@/lib/motion";
 
+/** SELECTED_PROJECTS (007): 2-column grid of project cards driven by data/projects.ts. */
 export function SelectedProjects({ className }: { className?: string }) {
   return (
     <motion.section

@@ -1,7 +1,8 @@
 import { Cpu } from "lucide-react";
 import * as motion from "motion/react-client";
-import { DataRain } from "@/components/DataRain";
-import { SectionHeader } from "@/components/SectionHeader";
+import { SectionHeader } from "@/components/layout/SectionHeader";
+import { DataRain } from "@/components/ui/DataRain";
+import { TickRule } from "@/components/ui/TickRule";
 import { techStack, type TechCategory, type Technology } from "@/data/techStack";
 import { cn } from "@/lib/cn";
 import { reveal } from "@/lib/motion";
@@ -71,10 +72,7 @@ function Category({ category }: { category: TechCategory }) {
           <span className={cn("normal-case", primary ? "text-accent" : "text-soft")}>{label}</span>{" "}
           <span className="text-dim">]</span>
         </h3>
-        <span
-          aria-hidden="true"
-          className="h-1.5 min-w-0 flex-1 bg-[repeating-linear-gradient(90deg,var(--color-line-strong)_0,var(--color-line-strong)_1px,transparent_1px,transparent_6px)]"
-        />
+        <TickRule />
         {primary && (
           <span className="t-label hidden whitespace-nowrap text-[9px] text-accent/80 sm:inline">
             PRIMARY_FOCUS

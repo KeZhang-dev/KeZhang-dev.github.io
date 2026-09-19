@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { TickRule } from "@/components/ui/TickRule";
 
 interface SectionHeaderProps {
   id: string;
@@ -30,10 +31,7 @@ export function SectionHeader({ id, label, index, icon: Icon, meta, description 
           <span className="text-muted">{index}</span>{" "}
           <span className="text-dim">]</span>
         </h2>
-        <span
-          aria-hidden="true"
-          className="h-1.5 min-w-0 flex-1 bg-[repeating-linear-gradient(90deg,var(--color-line-strong)_0,var(--color-line-strong)_1px,transparent_1px,transparent_6px)]"
-        />
+        <TickRule />
         {right && (
           <span
             className={`t-label hidden whitespace-nowrap text-[10px] text-dim ${

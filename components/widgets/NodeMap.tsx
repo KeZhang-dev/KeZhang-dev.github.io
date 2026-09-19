@@ -1,18 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { NodeInfoPanel } from "@/components/NodeInfoPanel";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { NodeInfoPanel } from "@/components/widgets/NodeInfoPanel";
 import { softSkills } from "@/data/softSkills";
 import { cn } from "@/lib/cn";
 import { LOBE_COUNT, buildNetwork } from "@/lib/network";
 
 const ACCENT = "73, 177, 127";
 const TAU = Math.PI * 2;
+/** Tiny "data packets" travelling along random edges. Cheap: one 1.2px rect each per frame. */
 const PULSE_COUNT = 110;
+/** Pointer hit radius (px) for skill nodes; larger for fingers. */
 const HIT_RADIUS = 16;
 const HIT_RADIUS_TOUCH = 24;
 
+/**
+ * The graph topology, built once at module load. It is seeded, so server and client agree and the
+ * structure is identical on every visit; only the *positions* move (see `draw`).
+ */
 const network = buildNetwork();
 
 interface PanelState {
@@ -21,7 +27,7 @@ interface PanelState {
   vertical: "top" | "bottom";
 }
 
-interface DataVisualizationProps {
+interface NodeMapProps {
   className?: string;
 }
 
@@ -34,16 +40,24 @@ interface DataVisualizationProps {
  * opens a readout panel. The cursor gently turns the whole structure. Pauses off-screen / on hidden
  * tab; frozen morph under reduced motion.
  */
-export function DataVisualization({ className }: DataVisualizationProps) {
+export function NodeMap({ className }: NodeMapProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const panelElRef = useRef<HTMLDivElement | null>(null);
+  // The canvas loop runs outside React and reads these every frame, so they are refs, not state
+  // (state would re-render the component 40 times a second):
+  //  - screenRef: latest projected node positions (x, y pairs) + canvas size, shared with the click
+  //    handler so it can place the info panel on the opposite side from the clicked node
+  //  - activeRef / focusRef: index of the selected / keyboard-focused skill, mirrored from React state
   const screenRef = useRef({ scr: new Float32Array(network.nodes.length * 2), width: 0, height: 0 });
   const activeRef = useRef(-1);
   const focusRef = useRef(-1);
   const [panel, setPanel] = useState<PanelState | null>(null);
 
-  /** Open a skill (panel in the corner opposite the node), or close it if it is already open. */
+  /**
+   * Open a skill, or close it if it is already open. The panel goes to the corner opposite the node
+   * (left/right and top/bottom) so it never covers the node it describes.
+   */
   const toggleSkill = useCallback((id: number) => {
     const { scr, width, height } = screenRef.current;
     const node = network.skillNodes[id];
@@ -85,8 +99,10 @@ export function DataVisualization({ className }: DataVisualizationProps) {
     const skillOf = new Int8Array(N).fill(-1);
     skillNodes.forEach((node, k) => (skillOf[node] = k));
 
+    // Per-node state is kept in typed arrays and eased toward its target each frame (0..1), so
+    // highlights fade in/out smoothly instead of snapping.
     const depth = new Float32Array(N);
-    const hover = new Float32Array(N); // eased hover highlight
+    const hover = new Float32Array(N); // eased hover highlight (ring/edge accent only, never size)
     const active = new Float32Array(N); // eased "selected"
     const order = Array.from({ length: N }, (_, i) => i);
     const lobeShift = new Float32Array(LOBE_COUNT * 3);
@@ -119,6 +135,7 @@ export function DataVisualization({ className }: DataVisualizationProps) {
       draw(performance.now() / 1000, 0);
     };
 
+    /** Nearest skill node to (x, y) within `radius` px, or -1. Only the ten skill nodes are interactive. */
     const hit = (x: number, y: number, radius: number) => {
       let best = -1;
       let bestD = radius * radius;
@@ -169,6 +186,10 @@ export function DataVisualization({ className }: DataVisualizationProps) {
         lobeShift[k * 3 + 2] = 0.18 * Math.sin(t * 0.15 * p[5] + p[2]);
       }
 
+      // Per-node position = rest position + lobe drift + two layers of smooth 3D displacement +
+      // a small personal orbit, then a global stretch. Every frequency is different, so the
+      // combined motion practically never repeats. Then: rotate (yaw/pitch, nudged by the cursor),
+      // apply weak perspective, and project to the screen.
       for (let i = 0; i < N; i++) {
         const n = nodes[i];
         const L = n.lobe * 3;
@@ -211,7 +232,7 @@ export function DataVisualization({ className }: DataVisualizationProps) {
         depth[i] = Math.min(1, Math.max(0, (z2 + 1.5) / 3));
       }
 
-      // Hover / focus / selection easing.
+      // Hover / focus / selection easing. Keyboard focus on a hidden skill button counts as hover.
       const hoverTarget =
         hoverNode >= 0 ? hoverNode : focusRef.current >= 0 ? skillNodes[focusRef.current] : -1;
       const activeNode = activeRef.current >= 0 ? skillNodes[activeRef.current] : -1;
@@ -234,7 +255,7 @@ export function DataVisualization({ className }: DataVisualizationProps) {
         }
       }
 
-      // Connections.
+      // Connections. Alpha falls off with depth and length so distant/stretched links recede.
       const maxLen = R * 1.7;
       ctx.strokeStyle = `rgb(${ACCENT})`;
       for (const [ea, eb] of edges) {
@@ -342,6 +363,8 @@ export function DataVisualization({ className }: DataVisualizationProps) {
       ctx.globalAlpha = 1;
     };
 
+    // Frame loop: throttled to `minFrame`, with dt clamped so a background-tab pause cannot cause a
+    // huge jump when it resumes.
     const frame = (time: number) => {
       raf = requestAnimationFrame(frame);
       if (time - last < minFrame) return;
@@ -388,6 +411,7 @@ export function DataVisualization({ className }: DataVisualizationProps) {
       else closePanel();
     };
 
+    // Pause the loop whenever the canvas is off-screen or the tab is hidden.
     const visibility = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) start();
@@ -422,7 +446,8 @@ export function DataVisualization({ className }: DataVisualizationProps) {
     <div ref={wrapRef} className={cn("dot-grid relative overflow-hidden", className)}>
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full touch-pan-y" />
 
-      {/* Keyboard / screen-reader access to the ten skill nodes (the canvas itself is decorative). */}
+      {/* The canvas is decorative (aria-hidden). These visually hidden buttons give keyboard and
+          screen-reader users the same ten skills; focusing one highlights its node. */}
       <div role="group" aria-label="Soft skills" className="sr-only">
         {softSkills.map((skill, i) => (
           <button

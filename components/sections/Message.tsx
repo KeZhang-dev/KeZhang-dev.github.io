@@ -1,10 +1,11 @@
 import { MessageSquare } from "lucide-react";
 import * as motion from "motion/react-client";
-import { MessageForm } from "@/components/MessageForm";
-import { SectionHeader } from "@/components/SectionHeader";
+import { SectionHeader } from "@/components/layout/SectionHeader";
+import { MessageForm } from "@/components/widgets/MessageForm";
 import { cn } from "@/lib/cn";
 import { reveal } from "@/lib/motion";
 
+/** MESSAGE (009): the contact form. The section is static; all behaviour is in widgets/MessageForm. */
 export function Message({ className }: { className?: string }) {
   return (
     <motion.section

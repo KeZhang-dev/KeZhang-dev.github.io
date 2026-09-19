@@ -1,9 +1,10 @@
 import { ListChecks } from "lucide-react";
 import * as motion from "motion/react-client";
-import { SectionHeader } from "@/components/SectionHeader";
+import { SectionHeader } from "@/components/layout/SectionHeader";
 import { principles } from "@/data/principles";
 import { reveal } from "@/lib/motion";
 
+/** PRINCIPLES (003): six working principles in a numbered two-column list. */
 export function Principles() {
   return (
     <motion.section id="sec-003" className="scroll-mt-20" variants={reveal} aria-labelledby="principles">

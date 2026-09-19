@@ -1,6 +1,5 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
   animate,
   motion,
@@ -9,9 +8,11 @@ import {
   useReducedMotion,
   useTransform,
 } from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { system } from "@/data/system";
 import { EASE_IN_OUT } from "@/lib/motion";
 
+/** Must match the 40-segment `seg-bar` utility in app/globals.css. */
 const SEGMENTS = 40;
 const STEPS = system.bootSteps;
 /** Progress at which "ACCESS GRANTED" appears; steps are spread evenly before it. */
@@ -35,7 +36,8 @@ export function BootScreen({ onComplete }: BootScreenProps) {
     onComplete();
   }, [onComplete]);
 
-  // Snap the fill to whole segments so the bar advances block by block.
+  // Snap the fill to whole segments so the bar advances block by block. clip-path (not width)
+  // keeps this off the layout thread.
   const fillClip = useTransform(progress, (v) => {
     const filled = Math.floor(v * SEGMENTS) / SEGMENTS;
     return `inset(0 ${((1 - filled) * 100).toFixed(2)}% 0 0)`;
@@ -46,6 +48,7 @@ export function BootScreen({ onComplete }: BootScreenProps) {
     setShown(MARKS.filter((m) => v >= m).length);
   });
 
+  // Run the progress animation; any key press or click skips straight to the reveal.
   useEffect(() => {
     let hold: number | undefined;
     const controls = animate(progress, 1, {

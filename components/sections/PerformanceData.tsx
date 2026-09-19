@@ -1,11 +1,15 @@
 import { Activity } from "lucide-react";
 import * as motion from "motion/react-client";
-import { DataVisualization } from "@/components/DataVisualization";
-import { SectionHeader } from "@/components/SectionHeader";
+import { SectionHeader } from "@/components/layout/SectionHeader";
+import { NodeMap } from "@/components/widgets/NodeMap";
 import { profile } from "@/data/profile";
 import { cn } from "@/lib/cn";
 import { reveal } from "@/lib/motion";
 
+/**
+ * Left: four headline metrics (2x2). Right: the interactive NODE_MAP canvas. The `M/01` tags are
+ * decorative cell numbers in the same system-readout style as the rest of the page.
+ */
 export function PerformanceData() {
   return (
     <motion.section id="sec-004" className="scroll-mt-20" variants={reveal} aria-labelledby="performance-data">
@@ -44,7 +48,7 @@ export function PerformanceData() {
             </div>
           ))}
         </dl>
-        <DataVisualization className="min-h-72 border-t border-line sm:min-h-56 sm:border-l sm:border-t-0" />
+        <NodeMap className="min-h-72 border-t border-line sm:min-h-56 sm:border-l sm:border-t-0" />
       </div>
     </motion.section>
   );

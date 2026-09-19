@@ -6,7 +6,12 @@
 const hits = new Map<string, number[]>();
 let lastSweep = 0;
 
+/**
+ * Record one hit for `key` and report whether it is within `limit` hits per `windowMs`.
+ * Returns `retryAfter` (seconds until the oldest hit expires) when blocked. `now` is injectable for tests.
+ */
 export function rateLimit(key: string, limit: number, windowMs: number, now = Date.now()) {
+  // Drop keys with no recent hits at most once per window, so the map cannot grow without bound.
   if (now - lastSweep > windowMs) {
     lastSweep = now;
     for (const [k, times] of hits) {

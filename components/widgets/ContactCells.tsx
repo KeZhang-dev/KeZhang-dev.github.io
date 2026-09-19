@@ -1,13 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
-import { contact, fakeLocations } from "@/data/contact";
+import { contact, decoyLocations } from "@/data/contact";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
+import { useTextGlitch } from "@/hooks/useTextGlitch";
 import { cn } from "@/lib/cn";
 
+/*
+ * The four CONTACT cells. Cells draw only their bottom/right border and the parent grid overlaps its
+ * own right/bottom edge by 1px (see sections/Contact.tsx), so shared borders stay a single line.
+ */
 const CELL =
   "group relative flex min-w-0 flex-col gap-2.5 border-b border-r border-line px-4 py-4 transition-colors duration-200 sm:px-5";
 const CELL_LINK = "hover:bg-accent/[0.05]";
+/** Single line, truncated: guarantees a fixed cell height even while the location text glitches. */
 const VALUE = "min-w-0 truncate font-mono text-[12px] leading-6 text-fg min-[380px]:text-[13.5px]";
 
 function CellHead({ label, tag, tagActive }: { label: string; tag: string; tagActive?: boolean }) {
@@ -27,35 +33,9 @@ function CellHead({ label, tag, tagActive }: { label: string; tag: string; tagAc
   );
 }
 
-/** Email: plain text plus a small copy icon (no navigation). */
+/** Email: plain text plus a small copy icon (no navigation). The cell tag doubles as the confirmation. */
 export function EmailCell() {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  const copy = useCallback(async () => {
-    let ok = false;
-    try {
-      await navigator.clipboard.writeText(contact.email);
-      ok = true;
-    } catch {
-      // Clipboard API unavailable (e.g. insecure context): fall back to a temporary selection.
-      const area = document.createElement("textarea");
-      area.value = contact.email;
-      area.setAttribute("readonly", "");
-      area.style.cssText = "position:fixed;opacity:0;pointer-events:none";
-      document.body.appendChild(area);
-      area.select();
-      try {
-        ok = document.execCommand("copy");
-      } catch {}
-      area.remove();
-    }
-    if (!ok) return;
-    setCopied(true);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setCopied(false), 1600);
-  }, []);
+  const { copied, copy } = useCopyToClipboard();
 
   return (
     <li className={CELL}>
@@ -64,7 +44,7 @@ export function EmailCell() {
         <span className={VALUE}>{contact.email}</span>
         <button
           type="button"
-          onClick={copy}
+          onClick={() => copy(contact.email)}
           aria-label={copied ? "Email address copied" : "Copy email address"}
           className={cn(
             "grid size-6 shrink-0 place-items-center border transition-colors duration-200",
@@ -100,6 +80,7 @@ export function LinkCell({
   display: string;
 }) {
   return (
+    // `contents` lets the <a> act as the grid cell while keeping valid <ul><li> markup.
     <li className="contents">
       <a
         href={href}
@@ -125,75 +106,21 @@ export function LinkCell({
   );
 }
 
-const NOISE = "#@%&/\\<>01_=+*";
-const TICK_MS = 55;
-/** Touch has no "leave" event, so a tap plays a short burst instead of running until the next tap. */
-const TOUCH_BURST_MS = 1200;
-
-/** Random decoy string, sometimes with a few characters corrupted. */
-function glitch(previous: string) {
-  let next = previous;
-  while (next === previous) next = fakeLocations[Math.floor(Math.random() * fakeLocations.length)];
-  if (Math.random() < 0.3) {
-    const chars = [...next];
-    for (let n = 1 + Math.floor(Math.random() * 3); n > 0; n--) {
-      const at = Math.floor(Math.random() * chars.length);
-      if (chars[at] !== " ") chars[at] = NOISE[Math.floor(Math.random() * NOISE.length)];
-    }
-    next = chars.join("");
-  }
-  return next;
-}
-
-/** Location: real value at rest; rapid fake-location cycling only while the pointer is over the cell. */
+/** Location: the real value at rest; an easter-egg glitch through decoy places while hovered. */
 export function LocationCell() {
-  const [shown, setShown] = useState<string>(contact.location);
-  const [active, setActive] = useState(false);
-  const interval = useRef(0);
-  const stopTimer = useRef(0);
-
-  const stop = useCallback(() => {
-    window.clearInterval(interval.current);
-    window.clearTimeout(stopTimer.current);
-    interval.current = 0;
-    setActive(false);
-    setShown(contact.location);
-  }, []);
-
-  const start = useCallback(
-    (e: React.PointerEvent) => {
-      if (interval.current) return;
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      setActive(true);
-      interval.current = window.setInterval(() => setShown((s) => glitch(s)), TICK_MS);
-      if (e.pointerType === "touch") stopTimer.current = window.setTimeout(stop, TOUCH_BURST_MS);
-    },
-    [stop],
-  );
-
-  useEffect(
-    () => () => {
-      window.clearInterval(interval.current);
-      window.clearTimeout(stopTimer.current);
-    },
-    [],
-  );
+  const { text, active, handlers } = useTextGlitch(contact.location, decoyLocations);
 
   return (
-    <li
-      className={cn(CELL, CELL_LINK, "cursor-default")}
-      onPointerEnter={start}
-      onPointerLeave={stop}
-      onPointerCancel={stop}
-    >
+    <li className={cn(CELL, CELL_LINK, "cursor-default")} {...handlers}>
       <CellHead label="LOCATION" tag={active ? "SCANNING" : "C/04"} tagActive={active} />
       <div className="flex items-center">
+        {/* Screen readers always get the real location, never the decoys. */}
         <span className="sr-only">{contact.location}</span>
         <span
           aria-hidden="true"
           className={cn(VALUE, "transition-colors duration-100", active && "text-accent")}
         >
-          {shown}
+          {text}
         </span>
       </div>
     </li>

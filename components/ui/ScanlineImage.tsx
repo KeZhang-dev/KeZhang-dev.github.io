@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { DataRain } from "@/components/DataRain";
+import { DataRain } from "@/components/ui/DataRain";
 import { cn } from "@/lib/cn";
 
 interface ScanlineImageProps {
@@ -21,6 +21,7 @@ export function ScanlineImage({ src, alt, overlayLabel, className }: ScanlineIma
     <div
       data-rain-host
       className={cn(
+        // `@container` makes the frame a size container so the overlay label can scale with it (cqw).
         "group @container frame-corners relative isolate overflow-hidden border border-accent/50 bg-[#040505] [--corner-inset:6px]",
         className,
       )}
@@ -88,7 +89,11 @@ export function ScanlineImage({ src, alt, overlayLabel, className }: ScanlineIma
       </div>
 
       {/* HUD marker over the chest area. Sits above every image effect, so it stays crisp; the
-          frosted panel blurs only the pixels directly behind it. Static: it never intercepts input. */}
+          frosted panel blurs only the pixels directly behind it. Static: it never intercepts input.
+          Vertical offsets differ per layout because the portrait is cropped differently: full height
+          on desktop (bottom-[17%]), shorter 4:3 frame when stacked (max-lg), and clear of the
+          MONO/100% corner label on phones (max-sm). Font size is min(19px, 6.3% of frame width) so the
+          label always fits on one line. */}
       {overlayLabel && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[17%] flex justify-center px-3 max-lg:bottom-[9%] max-sm:bottom-[13%]">
           <p className="frame-corners relative max-w-full whitespace-nowrap rounded-[3px] border border-accent/20 bg-black/50 px-3.5 py-2 text-[clamp(12px,6.3cqw,19px)] font-extrabold uppercase leading-none tracking-[0.12em] text-accent backdrop-blur-[6px] [--corner-inset:-1px] [--corner-size:5px] min-[380px]:px-4">

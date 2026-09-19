@@ -1,4 +1,3 @@
-import type { ComponentType } from "react";
 import {
   AWS,
   Azure,
@@ -24,6 +23,7 @@ import {
   TailwindCSS,
   TypeScript,
 } from "developer-icons";
+import type { ComponentType } from "react";
 import {
   AgentIcon,
   AzureOpenAiIcon,

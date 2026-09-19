@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { TickRule } from "@/components/ui/TickRule";
 
 const ROWS = 7;
 const CELL = 11;
@@ -227,10 +228,7 @@ export function ContributionMap() {
           <span className="text-dim">[</span> <span className="text-soft">CONTRIBUTION_MAP</span>{" "}
           <span className="text-dim">]</span>
         </h3>
-        <span
-          aria-hidden="true"
-          className="h-1.5 min-w-0 flex-1 bg-[repeating-linear-gradient(90deg,var(--color-line-strong)_0,var(--color-line-strong)_1px,transparent_1px,transparent_6px)]"
-        />
+        <TickRule />
         <span
           ref={readoutRef}
           aria-hidden="true"

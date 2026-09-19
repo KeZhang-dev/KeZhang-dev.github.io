@@ -1,11 +1,12 @@
 import { GitBranch } from "lucide-react";
 import * as motion from "motion/react-client";
-import { ContributionMap } from "@/components/ContributionMap";
-import { SectionHeader } from "@/components/SectionHeader";
+import { SectionHeader } from "@/components/layout/SectionHeader";
+import { ContributionMap } from "@/components/widgets/ContributionMap";
 import { openSourceStats } from "@/data/openSource";
 import { cn } from "@/lib/cn";
 import { reveal } from "@/lib/motion";
 
+/** OPEN_SOURCE (006): static contribution stats plus the animated CONTRIBUTION_MAP heatmap. */
 export function OpenSource({ className }: { className?: string }) {
   return (
     <motion.section

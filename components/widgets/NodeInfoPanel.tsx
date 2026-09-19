@@ -1,11 +1,11 @@
 "use client";
 
-import type { Ref } from "react";
 import { X } from "lucide-react";
 import { motion } from "motion/react";
+import type { Ref } from "react";
 import type { SoftSkill } from "@/data/softSkills";
-import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { EASE_OUT } from "@/lib/motion";
 
 interface NodeInfoPanelProps {
   skill: SoftSkill;
