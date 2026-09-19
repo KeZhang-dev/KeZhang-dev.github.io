@@ -39,7 +39,11 @@ lib/          cn.ts, motion.ts (shared variants / easing)
   design). To add a real icon, put an SVG/PNG in `public/icons/tech/` and set `icon: "/icons/tech/react.svg"`
   on that technology; the 24px icon slot is fixed, so nothing shifts. Category placement on the desktop grid
   is in the `LAYOUT` map at the top of `components/TechStack.tsx`.
-- **Top nav / location** — `data/navigation.ts`. 001–005 are live; 006–009 are reserved slots (dimmed,
+- **Project archive (007)** — `data/projects.ts`. Per project: `poster: { src, alt }` (drop the image in
+  `public/images/projects/`; the 16:10 frame stays fixed and the image is cropped with `object-cover`),
+  `github` and `demo` URLs (until set, the buttons show as disabled), and `tech`. Wingman's `tech` is `null`
+  until its stack is confirmed. The reserved slot (04) becomes a real card by removing `reserved` and filling it in.
+- **Top nav / location** — `data/navigation.ts`. 001–005 and 007 are live; 006, 008, 009 are reserved slots (dimmed,
   non-interactive) until you give them a `target` element id. The clock uses the `Pacific/Auckland` time zone.
 - **Colours** — tokens in the `@theme` block of `app/globals.css` (accent is `#49B17F`).
 

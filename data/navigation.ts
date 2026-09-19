@@ -7,7 +7,7 @@ export interface NavItem {
 }
 
 /**
- * Top navigation. 001–005 are live; 006–009 are reserved slots for future sections
+ * Top navigation. 001–005 and 007 are live; 006, 008 and 009 are reserved slots for future sections
  * (rendered dimmed and non-interactive). Give one a `target` to enable it.
  */
 export const navItems: readonly NavItem[] = [
@@ -17,7 +17,7 @@ export const navItems: readonly NavItem[] = [
   { index: "004", label: "PERFORMANCE_DATA", target: "sec-004" },
   { index: "005", label: "TECH_STACK", target: "sec-005" },
   { index: "006", label: "RESERVED" },
-  { index: "007", label: "RESERVED" },
+  { index: "007", label: "PROJECT_ARCHIVE", target: "sec-007" },
   { index: "008", label: "RESERVED" },
   { index: "009", label: "RESERVED" },
 ];
