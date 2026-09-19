@@ -2,6 +2,7 @@ import { Biography } from "@/components/Biography";
 import { DeveloperProfile } from "@/components/DeveloperProfile";
 import { PerformanceData } from "@/components/PerformanceData";
 import { Principles } from "@/components/Principles";
+import { TechStack } from "@/components/TechStack";
 import { SystemFooter } from "@/components/SystemFooter";
 import { SystemNav } from "@/components/SystemNav";
 import { SystemShell } from "@/components/SystemShell";
@@ -19,6 +20,7 @@ export default function Home() {
             <PerformanceData />
           </div>
         </main>
+        <TechStack className="mt-3" />
         <SystemFooter />
       </div>
     </SystemShell>

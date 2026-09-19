@@ -12,7 +12,7 @@ interface ScanlineImageProps {
 /**
  * Technical image frame: monochrome portrait under a security-scan treatment
  * (dense scanlines, moving sweep, green interference, rare flicker/glitch) and a
- * hover-only data rain around the subject. Fills its parent — size it via `className`.
+ * hover-only data rain behind the subject. Fills its parent — size it via `className`.
  */
 export function ScanlineImage({ src, alt, className }: ScanlineImageProps) {
   return (
@@ -23,27 +23,39 @@ export function ScanlineImage({ src, alt, className }: ScanlineImageProps) {
         className,
       )}
     >
+      {/* Depth: a faint green glow behind the subject. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_38%,rgb(73_177_127/0.11),transparent_70%)]"
+      />
+
+      {/* Hover: data rain BEHIND the subject (visible around the cut-out), very faint. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-80"
+      >
+        <DataRain />
+      </div>
+
       <div className="absolute inset-0 animate-scan-flicker">
-        {src ? (
-          <Image
-            src={src}
-            alt={alt}
-            fill
-            priority
-            sizes="(min-width: 1024px) 33vw, 100vw"
-            className="object-cover object-top brightness-90 contrast-125 grayscale"
-          />
-        ) : (
-          <Placeholder />
-        )}
+        {/* Hover zoom is applied to the image layer only, so the frame and layout never move. */}
+        <div className="absolute inset-0 origin-[50%_30%] transition-transform duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]">
+          {src ? (
+            <Image
+              src={src}
+              alt={alt}
+              fill
+              priority
+              sizes="(min-width: 1024px) 33vw, 100vw"
+              className="object-cover object-top brightness-90 contrast-125 grayscale"
+            />
+          ) : (
+            <Placeholder />
+          )}
+        </div>
       </div>
 
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        {/* Hover: data rain around (not over) the subject, screen-blended and very faint. */}
-        <div className="absolute inset-0 opacity-0 mix-blend-screen transition-opacity duration-700 [mask-image:radial-gradient(ellipse_65%_70%_at_50%_45%,transparent_15%,#000_80%)] group-hover:opacity-80">
-          <DataRain />
-        </div>
-
         {/* Green tint + vignette keep the frame cohesive without hiding the subject. */}
         <div className="absolute inset-0 bg-accent/[0.05]" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_50%,rgb(0_0_0/0.55)_100%)]" />

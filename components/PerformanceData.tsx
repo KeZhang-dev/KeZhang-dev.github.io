@@ -44,7 +44,7 @@ export function PerformanceData() {
             </div>
           ))}
         </dl>
-        <DataVisualization className="min-h-56 border-t border-line sm:border-l sm:border-t-0" />
+        <DataVisualization className="min-h-72 border-t border-line sm:min-h-56 sm:border-l sm:border-t-0" />
       </div>
     </motion.section>
   );

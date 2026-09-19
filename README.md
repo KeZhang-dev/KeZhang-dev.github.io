@@ -16,22 +16,30 @@ npm run lint
 ```
 app/          layout, page, global CSS (design tokens + atmosphere layers)
 components/   BootScreen, SystemShell, SystemNav, DeveloperProfile, Biography, Principles,
-              PerformanceData, SectionHeader, Barcode, StatusIndicator, ScanlineImage,
+              PerformanceData, TechStack, SectionHeader, Barcode, StatusIndicator, ScanlineImage,
               DataRain, DataVisualization, SystemBackground, SystemFooter
-data/         profile.ts, principles.ts, system.ts, navigation.ts  <- all editable content
+data/         profile.ts, principles.ts, system.ts, navigation.ts, techStack.ts  <- all editable content
 lib/          cn.ts, motion.ts (shared variants / easing)
 ```
 
 ## Common edits
 
-- **Profile image** — put a file in `public/images/` and set `image` in `data/profile.ts`:
-  `image: { src: "/images/profile.jpg", alt: "Portrait of Ke Zhang" }`.
-  It is rendered monochrome with the scanline/green overlay automatically.
+- **Profile image** — currently `public/images/profile.png` (background removed, so the hover data rain shows
+  behind the subject). To change it, replace that file or point `image` in `data/profile.ts` at a new one:
+  `image: { src: "/images/profile.png", alt: "Portrait of Ke Zhang" }`. A transparent-background PNG looks best;
+  an opaque photo also works. It is rendered monochrome with the scan overlay automatically.
 - **System name / version / boot lines** — `data/system.ts`.
 - **Bio, metadata, status, metrics** — `data/profile.ts`.
   The four `metrics` are **placeholders** (flagged `PLACEHOLDER_DATA` in the UI); replace them with real figures.
 - **Principles** — `data/principles.ts`.
-- **Top nav / location** — `data/navigation.ts`. 001–004 are live; 005–009 are reserved slots (dimmed,
+- **NODE_MAP soft skills** — the ten interactive nodes and their descriptions are in `data/softSkills.ts`
+  (edit the text freely; keep ten). The graph layout is generated in `lib/network.ts` and rendered on one
+  canvas in `components/DataVisualization.tsx`; the readout panel is `components/NodeInfoPanel.tsx`.
+- **Tech stack (005)** — `data/techStack.ts` holds the categories and technology names (no levels or years by
+  design). To add a real icon, put an SVG/PNG in `public/icons/tech/` and set `icon: "/icons/tech/react.svg"`
+  on that technology; the 24px icon slot is fixed, so nothing shifts. Category placement on the desktop grid
+  is in the `LAYOUT` map at the top of `components/TechStack.tsx`.
+- **Top nav / location** — `data/navigation.ts`. 001–005 are live; 006–009 are reserved slots (dimmed,
   non-interactive) until you give them a `target` element id. The clock uses the `Pacific/Auckland` time zone.
 - **Colours** — tokens in the `@theme` block of `app/globals.css` (accent is `#49B17F`).
 
@@ -43,7 +51,10 @@ lib/          cn.ts, motion.ts (shared variants / easing)
   blinking, the data rain and the node-map animation.
 - The portrait frame has a continuous scan treatment (scanlines, sweep, green interference, rare flicker);
   the falling-glyph data rain is canvas-based and only runs while the pointer is over the frame.
-- The node-map visualization continuously deforms and pauses when off-screen or when the tab is hidden.
+- The node-map is a slowly deforming graph. The cursor gently turns it; hovering one of the ten skill nodes
+  highlights it, clicking opens a panel (click it again, click elsewhere, or press Esc to close). The ten
+  nodes are also reachable by keyboard through visually hidden buttons. It pauses when off-screen or when the
+  tab is hidden, and freezes its morph under `prefers-reduced-motion`.
 
 ## Deploy
 

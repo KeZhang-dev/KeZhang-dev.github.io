@@ -154,18 +154,17 @@ export function BootScreen({ onComplete }: BootScreenProps) {
         </p>
       </motion.div>
 
-      {/* Scan line: travels down the screen, revealing the profile behind it. */}
-      {!reduce && (
-        <motion.div
-          aria-hidden="true"
-          className="absolute inset-x-0 h-px bg-accent shadow-[0_0_10px_rgb(73_177_127/0.45)]"
-          style={{ top: "0%", opacity: 0 }}
-          exit={{ top: "100%", opacity: 1 }}
-          transition={{ ...exitTransition, opacity: { duration: 0.05 } }}
-        >
-          <div className="absolute inset-x-0 bottom-full h-28 bg-gradient-to-t from-accent/10 to-transparent" />
-        </motion.div>
-      )}
+      {/* Scan line: travels down the screen, revealing the profile behind it. Always rendered (so
+          server and client markup match); it stays invisible under reduced motion. */}
+      <motion.div
+        aria-hidden="true"
+        className="absolute inset-x-0 h-px bg-accent shadow-[0_0_10px_rgb(73_177_127/0.45)]"
+        style={{ top: "0%", opacity: 0 }}
+        exit={reduce ? { opacity: 0 } : { top: "100%", opacity: 1 }}
+        transition={{ ...exitTransition, opacity: { duration: 0.05 } }}
+      >
+        <div className="absolute inset-x-0 bottom-full h-28 bg-gradient-to-t from-accent/10 to-transparent" />
+      </motion.div>
     </motion.div>
   );
 }

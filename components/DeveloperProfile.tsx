@@ -19,11 +19,11 @@ export function DeveloperProfile({ className }: { className?: string }) {
       <SectionHeader id="developer-profile" label="DEVELOPER_PROFILE" index="001" icon={Fingerprint} />
 
       {/* Image frame — fills remaining height on desktop, fixed ratio when stacked. */}
-      <div className="flex flex-1 p-4 sm:p-5">
+      <div className="flex flex-1 p-4 sm:p-5 md:justify-center lg:px-8 lg:py-7">
         <ScanlineImage
           src={profile.image?.src}
           alt={profile.image?.alt ?? `Portrait of ${profile.name}`}
-          className="aspect-[4/3] w-full md:aspect-[16/9] lg:aspect-auto lg:min-h-[22rem]"
+          className="aspect-[4/3] w-full md:max-w-[34rem] lg:aspect-auto lg:max-w-none lg:min-h-[22rem]"
         />
       </div>
 

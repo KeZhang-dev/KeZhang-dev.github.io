@@ -1,39 +1,24 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import { NodeInfoPanel } from "@/components/NodeInfoPanel";
+import { softSkills } from "@/data/softSkills";
 import { cn } from "@/lib/cn";
+import { LOBE_COUNT, buildNetwork } from "@/lib/network";
 
-const POINTS = 900;
-const NODE_EVERY = 30;
-const LINK_DISTANCE = 1.0;
-const MIN_FRAME_MS = 1000 / 40;
 const ACCENT = "73, 177, 127";
-const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+const TAU = Math.PI * 2;
+const PULSE_COUNT = 110;
+const HIT_RADIUS = 16;
+const HIT_RADIUS_TOUCH = 24;
 
-interface Seed {
-  ux: number;
-  uy: number;
-  uz: number;
-  /** 0..1, how readily this point drifts out as loose "dust". */
-  dust: number;
-  phase: number;
-  node: boolean;
-}
+const network = buildNetwork();
 
-function buildSeeds(): Seed[] {
-  return Array.from({ length: POINTS }, (_, i) => {
-    const uy = 1 - (i / (POINTS - 1)) * 2;
-    const r = Math.sqrt(1 - uy * uy);
-    const theta = i * GOLDEN_ANGLE;
-    return {
-      ux: Math.cos(theta) * r,
-      uy,
-      uz: Math.sin(theta) * r,
-      dust: Math.random() < 0.28 ? 0.3 + Math.random() * 0.7 : 0,
-      phase: Math.random() * Math.PI * 2,
-      node: i % NODE_EVERY === 0,
-    };
-  });
+interface PanelState {
+  id: number;
+  side: "left" | "right";
+  vertical: "top" | "bottom";
 }
 
 interface DataVisualizationProps {
@@ -41,15 +26,49 @@ interface DataVisualizationProps {
 }
 
 /**
- * Decorative "living" point cloud. A unit-sphere point set is continuously deformed by
- * layered, incommensurate low-frequency waves — so it breathes, dents, stretches and never
- * settles on the same shape twice — while a sparse node network links and unlinks as the
- * shape changes. Canvas 2D; pauses off-screen / when the tab is hidden; a single static
- * frame under `prefers-reduced-motion`.
+ * NODE_MAP: a slowly deforming knowledge graph drawn on one canvas (no per-node DOM).
+ * Topology is fixed; node positions are driven by layered procedural motion (lobes drifting,
+ * axis stretching, breathing, per-node orbits) so the silhouette never settles. Ten nodes are
+ * interactive soft skills: hover highlights, click opens a readout panel. The cursor gently turns
+ * the whole structure. Pauses off-screen / on hidden tab; frozen morph under reduced motion.
  */
 export function DataVisualization({ className }: DataVisualizationProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const panelElRef = useRef<HTMLDivElement | null>(null);
+  const screenRef = useRef({ scr: new Float32Array(network.nodes.length * 2), width: 0, height: 0 });
+  const activeRef = useRef(-1);
+  const focusRef = useRef(-1);
+  const [panel, setPanel] = useState<PanelState | null>(null);
+
+  /** Open a skill (panel in the corner opposite the node), or close it if it is already open. */
+  const toggleSkill = useCallback((id: number) => {
+    const { scr, width, height } = screenRef.current;
+    const node = network.skillNodes[id];
+    const side = scr[node * 2] < width / 2 ? "right" : "left";
+    const vertical = scr[node * 2 + 1] < height / 2 ? "bottom" : "top";
+    setPanel((prev) => (prev?.id === id ? null : { id, side, vertical }));
+  }, []);
+  const closePanel = useCallback(() => setPanel(null), []);
+
+  useEffect(() => {
+    activeRef.current = panel ? panel.id : -1;
+  }, [panel]);
+
+  // Dismiss: Escape, or a pointer press anywhere outside the visualization.
+  useEffect(() => {
+    if (!panel) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPanel(null);
+    const onDown = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setPanel(null);
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [panel]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -58,155 +77,318 @@ export function DataVisualization({ className }: DataVisualizationProps) {
     if (!wrap || !canvas || !ctx) return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const seeds = buildSeeds();
-    const nodeIdx = seeds.flatMap((p, i) => (p.node ? [i] : []));
-    // Per point after rotation: x, y, z (3D, for link distances) and screen x, y.
-    const pos = new Float32Array(POINTS * 3);
-    const scr = new Float32Array(POINTS * 2);
+    const { nodes, edges, adjacency, skillNodes, lobeParams } = network;
+    const N = nodes.length;
+    const scr = screenRef.current.scr;
+    const skillOf = new Int8Array(N).fill(-1);
+    skillNodes.forEach((node, k) => (skillOf[node] = k));
 
+    const depth = new Float32Array(N);
+    const hover = new Float32Array(N); // eased hover highlight
+    const near = new Float32Array(N); // eased "neighbour of hovered" reaction
+    const active = new Float32Array(N); // eased "selected"
+    const order = Array.from({ length: N }, (_, i) => i);
+    const lobeShift = new Float32Array(LOBE_COUNT * 3);
+    const pulses = Array.from({ length: PULSE_COUNT }, () => ({
+      e: Math.floor(Math.random() * edges.length),
+      s: Math.random(),
+      v: (0.04 + Math.random() * 0.08) * (Math.random() < 0.5 ? -1 : 1),
+      a: 0.25 + Math.random() * 0.35,
+    }));
+
+    const pointer = { x: 0, y: 0, nx: 0, ny: 0, sx: 0, sy: 0, presence: 0, target: 0, touch: false };
+    let hoverNode = -1;
+    let pullNode = -1;
     let width = 0;
     let height = 0;
     let raf = 0;
-    let lastFrame = 0;
+    let last = 0;
     let visible = true;
+    const minFrame = reduceMotion ? 1000 / 15 : 1000 / 40;
 
     const resize = () => {
       const rect = wrap.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = rect.width;
       height = rect.height;
+      screenRef.current.width = width;
+      screenRef.current.height = height;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(reduceMotion ? 14 : performance.now() / 1000);
+      draw(performance.now() / 1000, 0);
     };
 
-    const draw = (t: number) => {
+    const hit = (x: number, y: number, radius: number) => {
+      let best = -1;
+      let bestD = radius * radius;
+      for (const node of skillNodes) {
+        const dx = scr[node * 2] - x;
+        const dy = scr[node * 2 + 1] - y;
+        const d = dx * dx + dy * dy;
+        if (d < bestD) {
+          bestD = d;
+          best = node;
+        }
+      }
+      return best;
+    };
+
+    const draw = (now: number, dt: number) => {
+      const t = reduceMotion ? 14 : now;
       ctx.clearRect(0, 0, width, height);
       const cx = width / 2;
       const cy = height / 2;
-      const radius = Math.min(width, height) * 0.34;
+      const R = Math.min(width, height) * 0.34;
+      const xs = Math.min(1.7, Math.max(1, (width / height) * 0.85));
+      const reach = Math.min(width, height) * 0.46;
 
-      // Slow global motion: rotation, tilt wobble, and axis stretching.
-      const angle = t * 0.06 + 0.45 * Math.sin(t * 0.05);
-      const tilt = 0.4 + 0.25 * Math.sin(t * 0.07 + 1);
-      const sinA = Math.sin(angle);
-      const cosA = Math.cos(angle);
-      const sinT = Math.sin(tilt);
-      const cosT = Math.cos(tilt);
-      const sx = 1 + 0.28 * Math.sin(t * 0.19);
-      const sy = 1 + 0.25 * Math.sin(t * 0.23 + 2);
-      const sz = 1 + 0.3 * Math.sin(t * 0.17 + 4);
+      // Pointer smoothing. Presence fades the cursor influence in and out.
+      pointer.presence += (pointer.target - pointer.presence) * Math.min(1, dt * 3);
+      pointer.sx += (pointer.nx - pointer.sx) * Math.min(1, dt * 2.5);
+      pointer.sy += (pointer.ny - pointer.sy) * Math.min(1, dt * 2.5);
 
-      // Incommensurate drift phases, so the combined shape does not repeat.
+      // Global, slow, incommensurate motion.
+      const yaw = t * 0.05 + 0.5 * Math.sin(t * 0.04) + pointer.sx * 0.32 * pointer.presence;
+      const pitch = 0.3 + 0.2 * Math.sin(t * 0.06 + 1) - pointer.sy * 0.2 * pointer.presence;
+      const cosY = Math.cos(yaw);
+      const sinY = Math.sin(yaw);
+      const cosP = Math.cos(pitch);
+      const sinP = Math.sin(pitch);
       const a = t * 0.21;
       const b = t * 0.17;
       const c = t * 0.13;
-      const d = t * 0.09;
-      const breathe = 0.78 + 0.2 * Math.sin(t * 0.55) + 0.08 * Math.sin(t * 0.23 + 1);
-      const dustWave = t * 0.3;
-      const densityWave = t * 0.35;
-
-      for (let i = 0; i < POINTS; i++) {
-        const p = seeds[i];
-        const n =
-          0.55 * Math.sin(1.9 * p.ux + 1.3 * p.uy + a + 0.5) +
-          0.4 * Math.sin(2.3 * p.uy - 1.7 * p.uz + b * 1.3 + 2) +
-          0.3 * Math.sin(3.1 * p.uz + 1.1 * p.ux - c * 1.7 + 4) +
-          0.18 * Math.sin(5.2 * p.ux * p.uz + 4.1 * p.uy + d * 2.3);
-        let r = breathe + 0.3 * n;
-        if (p.dust > 0) r += p.dust * (0.5 + 0.5 * Math.sin(dustWave + p.phase)) * 0.55;
-        r = Math.max(r, 0.25);
-
-        const x0 = p.ux * r * sx;
-        const y0 = p.uy * r * sy;
-        const z0 = p.uz * r * sz;
-        const x1 = x0 * cosA + z0 * sinA;
-        const z1 = -x0 * sinA + z0 * cosA;
-        const y2 = y0 * cosT - z1 * sinT;
-        const z2 = y0 * sinT + z1 * cosT;
-
-        pos[i * 3] = x1;
-        pos[i * 3 + 1] = y2;
-        pos[i * 3 + 2] = z2;
-        const persp = 1 / (2.6 - z2 * 0.55);
-        scr[i * 2] = cx + x1 * radius * persp * 2.6;
-        scr[i * 2 + 1] = cy + y2 * radius * persp * 2.6;
+      const breathe = 0.86 + 0.16 * Math.sin(t * 0.4) + 0.06 * Math.sin(t * 0.17 + 2);
+      const stretchX = (1 + 0.25 * Math.sin(t * 0.17)) * breathe;
+      const stretchY = (1 + 0.22 * Math.sin(t * 0.21 + 1.9)) * breathe;
+      const stretchZ = (1 + 0.25 * Math.sin(t * 0.15 + 3.3)) * breathe;
+      for (let k = 0; k < LOBE_COUNT; k++) {
+        const p = lobeParams[k];
+        lobeShift[k * 3] = 0.18 * Math.sin(t * 0.13 * p[3] + p[0]);
+        lobeShift[k * 3 + 1] = 0.18 * Math.sin(t * 0.11 * p[4] + p[1]);
+        lobeShift[k * 3 + 2] = 0.18 * Math.sin(t * 0.15 * p[5] + p[2]);
       }
 
-      // Faint scan plane drifting through the cloud, lighting nearby points.
-      const planeY = cy + Math.sin(t * 0.45) * radius * 1.15;
-      ctx.globalAlpha = 0.07;
-      ctx.fillStyle = `rgb(${ACCENT})`;
-      ctx.fillRect(0, planeY, width, 1);
+      for (let i = 0; i < N; i++) {
+        const n = nodes[i];
+        const L = n.lobe * 3;
+        let x = n.x + lobeShift[L];
+        let y = n.y + lobeShift[L + 1];
+        let z = n.z + lobeShift[L + 2];
+        x +=
+          0.2 * Math.sin(1.6 * n.y + 1.1 * n.z + a) +
+          0.1 * Math.sin(2.7 * n.z + 2.2 * n.y - b) +
+          0.045 * Math.sin(t * n.w[0] + n.phase);
+        y +=
+          0.2 * Math.sin(1.4 * n.z + 1.3 * n.x + b + 1.7) +
+          0.1 * Math.sin(2.9 * n.x - 2.3 * n.z + c) +
+          0.045 * Math.sin(t * n.w[1] + n.phase * 1.3);
+        z +=
+          0.2 * Math.sin(1.5 * n.x + 1.2 * n.y + c + 3.1) +
+          0.1 * Math.sin(2.5 * n.y - 2.1 * n.x - a) +
+          0.045 * Math.sin(t * n.w[2] + n.phase * 0.7);
+        x *= stretchX;
+        y *= stretchY;
+        z *= stretchZ;
 
-      // Points. Depth sets brightness; a travelling wave thins/thickens regions (density).
-      ctx.fillStyle = `rgb(${ACCENT})`;
-      for (let i = 0; i < POINTS; i++) {
-        const p = seeds[i];
-        if (p.node) continue;
-        const depth = Math.max(0, Math.min(1, (pos[i * 3 + 2] + 1.6) / 3.2));
-        const density = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(densityWave + p.phase * 0.6 + p.uy * 3));
-        const y = scr[i * 2 + 1];
-        const scanBoost = Math.abs(y - planeY) < 9 ? 0.35 : 0;
-        ctx.globalAlpha = Math.min(0.95, (0.1 + depth * 0.6) * density + scanBoost);
-        const s = depth > 0.6 ? 1.6 : 1.1;
-        ctx.fillRect(scr[i * 2], y, s, s);
+        const x1 = x * cosY + z * sinY;
+        const z1 = -x * sinY + z * cosY;
+        const y2 = y * cosP - z1 * sinP;
+        const z2 = y * sinP + z1 * cosP;
+        const persp = 1 / (1 - z2 * 0.22);
+
+        // Soft-compress far outliers so the structure always stays inside the frame.
+        let dx = x1 * R * xs * persp;
+        let dy = y2 * R * 1.2 * persp;
+        const d = Math.hypot(dx / xs, dy);
+        if (d > 0) {
+          const k = (reach * Math.tanh(d / reach)) / d;
+          dx *= k;
+          dy *= k;
+        }
+        scr[i * 2] = cx + dx;
+        scr[i * 2 + 1] = cy + dy;
+        depth[i] = Math.min(1, Math.max(0, (z2 + 1.5) / 3));
       }
 
-      // Node network: links exist only while two nodes are close in the current shape.
-      ctx.lineWidth = 0.75;
+      // Hover / focus / selection easing.
+      const hoverTarget =
+        hoverNode >= 0 ? hoverNode : focusRef.current >= 0 ? skillNodes[focusRef.current] : -1;
+      const activeNode = activeRef.current >= 0 ? skillNodes[activeRef.current] : -1;
+      if (hoverTarget >= 0) pullNode = hoverTarget;
+      const ease = Math.min(1, dt * 9);
+      for (let i = 0; i < N; i++) {
+        hover[i] += ((i === hoverTarget ? 1 : 0) - hover[i]) * ease;
+        near[i] +=
+          ((hoverTarget >= 0 && adjacency[hoverTarget * N + i] ? 1 : 0) - near[i]) * ease * 0.8;
+        active[i] += ((i === activeNode ? 1 : 0) - active[i]) * Math.min(1, dt * 6);
+      }
+
+      // Subtle screen-space reactions: neighbours lean toward the hovered node; nodes near the
+      // cursor drift a few pixels toward it. Edges follow, so the structure is preserved.
+      if (pullNode >= 0) {
+        const px = scr[pullNode * 2];
+        const py = scr[pullNode * 2 + 1];
+        for (let i = 0; i < N; i++) {
+          if (i === pullNode || near[i] < 0.01) continue;
+          const dx = px - scr[i * 2];
+          const dy = py - scr[i * 2 + 1];
+          const d = Math.hypot(dx, dy) || 1;
+          const shift = Math.min(5 * near[i], d * 0.25);
+          scr[i * 2] += (dx / d) * shift;
+          scr[i * 2 + 1] += (dy / d) * shift;
+        }
+      }
+      if (pointer.presence > 0.01) {
+        for (let i = 0; i < N; i++) {
+          const dx = pointer.x - scr[i * 2];
+          const dy = pointer.y - scr[i * 2 + 1];
+          const d = Math.hypot(dx, dy);
+          if (d > 90 || d < 1) continue;
+          const f = (1 - d / 90) ** 2 * 5 * pointer.presence;
+          scr[i * 2] += (dx / d) * f;
+          scr[i * 2 + 1] += (dy / d) * f;
+        }
+      }
+
+      // Connections.
+      const maxLen = R * 1.7;
       ctx.strokeStyle = `rgb(${ACCENT})`;
-      for (let m = 0; m < nodeIdx.length; m++) {
-        const ia = nodeIdx[m];
-        for (let n2 = m + 1; n2 < nodeIdx.length; n2++) {
-          const ib = nodeIdx[n2];
-          const dist = Math.hypot(
-            pos[ia * 3] - pos[ib * 3],
-            pos[ia * 3 + 1] - pos[ib * 3 + 1],
-            pos[ia * 3 + 2] - pos[ib * 3 + 2],
-          );
-          if (dist > LINK_DISTANCE) continue;
-          const depth = (pos[ia * 3 + 2] + pos[ib * 3 + 2]) / 2;
-          ctx.globalAlpha = Math.max(0, (0.6 - (dist / LINK_DISTANCE) * 0.5) * (0.6 + depth * 0.3));
+      for (const [ea, eb] of edges) {
+        const ax = scr[ea * 2];
+        const ay = scr[ea * 2 + 1];
+        const bx = scr[eb * 2];
+        const by = scr[eb * 2 + 1];
+        const len = Math.hypot(bx - ax, by - ay);
+        const avgDepth = (depth[ea] + depth[eb]) / 2;
+        const hl = Math.max(hover[ea], hover[eb], active[ea] * 0.75, active[eb] * 0.75);
+        const alpha = (0.07 + avgDepth * 0.22) * (1 - Math.min(1, len / maxLen) * 0.65) * (1 + hl * 2.4);
+        ctx.globalAlpha = Math.min(0.85, alpha);
+        ctx.lineWidth = 0.6 + 0.6 * hl;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+      }
+
+      // Data packets drifting along the connections.
+      ctx.fillStyle = `rgb(${ACCENT})`;
+      for (const p of pulses) {
+        if (!reduceMotion) {
+          p.s += p.v * dt;
+          if (p.s > 1) p.s = 0;
+          else if (p.s < 0) p.s = 1;
+        }
+        const [ea, eb] = edges[p.e];
+        const x = scr[ea * 2] + (scr[eb * 2] - scr[ea * 2]) * p.s;
+        const y = scr[ea * 2 + 1] + (scr[eb * 2 + 1] - scr[ea * 2 + 1]) * p.s;
+        ctx.globalAlpha = p.a * (0.3 + 0.7 * ((depth[ea] + depth[eb]) / 2));
+        ctx.fillRect(x - 0.6, y - 0.6, 1.2, 1.2);
+      }
+
+      // Nodes, far to near.
+      order.sort((i, j) => depth[i] - depth[j]);
+      ctx.lineWidth = 1;
+      for (const i of order) {
+        const skill = skillOf[i];
+        const x = scr[i * 2];
+        const y = scr[i * 2 + 1];
+        const d = depth[i];
+        const h = hover[i];
+        const r = (skill >= 0 ? 2.3 : nodes[i].size * (0.65 + 0.6 * d)) + 1.4 * h + 0.6 * active[i];
+        const base = skill >= 0 ? 0.7 + 0.3 * d : 0.18 + 0.6 * d;
+        const alpha = Math.min(1, base + 0.3 * h + 0.18 * near[i]);
+
+        if (skill >= 0 && h > 0.02) {
+          ctx.globalAlpha = 0.12 * h;
           ctx.beginPath();
-          ctx.moveTo(scr[ia * 2], scr[ia * 2 + 1]);
-          ctx.lineTo(scr[ib * 2], scr[ib * 2 + 1]);
+          ctx.arc(x, y, r + 9, 0, TAU);
+          ctx.fill();
+        }
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, TAU);
+        ctx.fill();
+
+        if (skill >= 0) {
+          // Faint ring marks the ten interactive nodes without labelling them.
+          ctx.globalAlpha = 0.16 + 0.06 * Math.sin(t * 0.9 + skill) + 0.55 * h + 0.4 * active[i];
+          ctx.beginPath();
+          ctx.arc(x, y, r + 3.5 + 3 * h, 0, TAU);
           ctx.stroke();
+          if (active[i] > 0.02) {
+            ctx.globalAlpha = 0.85 * active[i];
+            ctx.strokeRect(x - 7.5, y - 7.5, 15, 15);
+          }
         }
       }
 
-      // Nodes, plus a bracket that hops between them.
-      const active = nodeIdx[Math.floor(t / 1.5) % nodeIdx.length];
-      for (const i of nodeIdx) {
-        const depth = Math.max(0, Math.min(1, (pos[i * 3 + 2] + 1.6) / 3.2));
-        ctx.globalAlpha = 0.3 + depth * 0.7;
-        ctx.fillStyle = `rgb(${ACCENT})`;
-        ctx.fillRect(scr[i * 2] - 1.5, scr[i * 2 + 1] - 1.5, 3, 3);
-        if (i === active && !reduceMotion) {
-          ctx.globalAlpha = 0.8;
-          ctx.strokeRect(scr[i * 2] - 5.5, scr[i * 2 + 1] - 5.5, 11, 11);
-        }
+      // Leader line from the selected node to its panel.
+      const panelEl = panelElRef.current;
+      if (activeNode >= 0 && panelEl && active[activeNode] > 0.02) {
+        const left = panelEl.offsetLeft;
+        const ax = left < width / 2 ? left + 18 : left + panelEl.offsetWidth - 18;
+        // Anchor on the panel edge that faces the node (top edge for a bottom panel, and vice versa).
+        const ay = panelEl.offsetTop < height / 2 ? panelEl.offsetTop + panelEl.offsetHeight : panelEl.offsetTop;
+        ctx.globalAlpha = 0.5 * active[activeNode];
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(scr[activeNode * 2], scr[activeNode * 2 + 1]);
+        ctx.lineTo(ax, ay);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillRect(ax - 1.5, ay - 1.5, 3, 3);
       }
       ctx.globalAlpha = 1;
     };
 
-    const loop = (now: number) => {
-      raf = requestAnimationFrame(loop);
-      if (now - lastFrame < MIN_FRAME_MS) return;
-      lastFrame = now;
-      draw(now / 1000);
+    const frame = (time: number) => {
+      raf = requestAnimationFrame(frame);
+      if (time - last < minFrame) return;
+      const dt = Math.min((time - (last || time)) / 1000, 0.1);
+      last = time;
+      draw(time / 1000, dt);
     };
     const start = () => {
-      if (reduceMotion || raf || !visible || document.hidden) return;
-      raf = requestAnimationFrame(loop);
+      if (raf || !visible || document.hidden) return;
+      last = 0;
+      raf = requestAnimationFrame(frame);
     };
     const stop = () => {
       cancelAnimationFrame(raf);
       raf = 0;
     };
 
-    const observer = new IntersectionObserver(([entry]) => {
+    const local = (e: MouseEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      return [e.clientX - rect.left, e.clientY - rect.top] as const;
+    };
+    const isTouch = (e: MouseEvent) => "pointerType" in e && (e as PointerEvent).pointerType === "touch";
+    const onMove = (e: PointerEvent) => {
+      const [x, y] = local(e);
+      pointer.x = x;
+      pointer.y = y;
+      pointer.nx = (x / width - 0.5) * 2;
+      pointer.ny = (y / height - 0.5) * 2;
+      pointer.target = 1;
+      hoverNode = isTouch(e) ? -1 : hit(x, y, HIT_RADIUS);
+      canvas.style.cursor = hoverNode >= 0 ? "pointer" : "default";
+    };
+    const onLeave = () => {
+      pointer.target = 0;
+      pointer.nx = 0;
+      pointer.ny = 0;
+      hoverNode = -1;
+      canvas.style.cursor = "default";
+    };
+    const onClick = (e: MouseEvent) => {
+      const [x, y] = local(e);
+      const node = hit(x, y, isTouch(e) ? HIT_RADIUS_TOUCH : HIT_RADIUS);
+      if (node >= 0) toggleSkill(skillOf[node]);
+      else closePanel();
+    };
+
+    const visibility = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) start();
       else stop();
@@ -214,35 +396,79 @@ export function DataVisualization({ className }: DataVisualizationProps) {
     const onVisibility = () => (document.hidden ? stop() : start());
     const resizeObserver = new ResizeObserver(resize);
 
-    observer.observe(wrap);
+    visibility.observe(wrap);
     resizeObserver.observe(wrap);
     document.addEventListener("visibilitychange", onVisibility);
+    canvas.addEventListener("pointermove", onMove);
+    canvas.addEventListener("pointerleave", onLeave);
+    canvas.addEventListener("click", onClick);
     resize();
     start();
 
     return () => {
       stop();
-      observer.disconnect();
+      visibility.disconnect();
       resizeObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerleave", onLeave);
+      canvas.removeEventListener("click", onClick);
     };
-  }, []);
+  }, [toggleSkill, closePanel]);
+
+  const activeSkill = panel ? softSkills[panel.id] : null;
 
   return (
-    <div
-      ref={wrapRef}
-      aria-hidden="true"
-      className={cn("dot-grid relative overflow-hidden", className)}
-    >
-      <canvas ref={canvasRef} className="absolute inset-0 size-full" />
-      <div className="t-label pointer-events-none absolute inset-x-4 top-3.5 flex justify-between text-[9px] text-dim">
-        <span>NODE_MAP</span>
-        <span>KZ_NODE</span>
+    <div ref={wrapRef} className={cn("dot-grid relative overflow-hidden", className)}>
+      <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full touch-pan-y" />
+
+      {/* Keyboard / screen-reader access to the ten skill nodes (the canvas itself is decorative). */}
+      <div role="group" aria-label="Soft skills" className="sr-only">
+        {softSkills.map((skill, i) => (
+          <button
+            key={skill.id}
+            type="button"
+            aria-expanded={panel?.id === i}
+            onFocus={() => (focusRef.current = i)}
+            onBlur={() => (focusRef.current = -1)}
+            onClick={() => toggleSkill(i)}
+          >
+            {skill.name}
+          </button>
+        ))}
       </div>
-      <div className="t-label pointer-events-none absolute inset-x-4 bottom-3.5 flex justify-between text-[9px] text-dim">
-        <span>PTS {POINTS}</span>
+
+      <div
+        aria-hidden="true"
+        className="t-label pointer-events-none absolute inset-x-4 top-3.5 flex justify-between text-[9px] text-dim"
+      >
+        <span>NODE_MAP</span>
+        <span className={activeSkill ? "text-accent/80" : undefined}>
+          {activeSkill ? `SKILL_${activeSkill.id} ACTIVE` : "SELECT A NODE"}
+        </span>
+      </div>
+      <div
+        aria-hidden="true"
+        className="t-label pointer-events-none absolute inset-x-4 bottom-3.5 flex justify-between text-[9px] text-dim"
+      >
+        <span>
+          NODES {network.nodes.length} · LINKS {network.edges.length}
+        </span>
         <span className="text-accent/70">BACKEND · AI</span>
       </div>
+
+      <AnimatePresence mode="wait">
+        {panel && activeSkill && (
+          <NodeInfoPanel
+            key={activeSkill.id}
+            ref={panelElRef}
+            skill={activeSkill}
+            side={panel.side}
+            vertical={panel.vertical}
+            onClose={closePanel}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

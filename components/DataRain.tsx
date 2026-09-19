@@ -4,11 +4,17 @@ import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
 
 const GLYPHS = "0123456789ABCDEF<>/{}[]=+*#%&$";
-const CELL_W = 13;
-const CELL_H = 15;
 const FRAME_MS = 1000 / 30;
 const FADE_OUT_MS = 800;
 const ACCENT = "73, 177, 127";
+
+/** Glyph size, trail length and fall speed. `compact` is for small cards. */
+const VARIANTS = {
+  portrait: { cellW: 13, cellH: 15, font: 10, minLen: 8, maxLen: 19, minSpeed: 4, maxSpeed: 11 },
+  compact: { cellW: 9, cellH: 11, font: 8, minLen: 3, maxLen: 7, minSpeed: 2, maxSpeed: 5 },
+} as const;
+
+type RainVariant = keyof typeof VARIANTS;
 
 interface Drop {
   head: number; // row position (fractional)
@@ -16,10 +22,10 @@ interface Drop {
   length: number; // trail length in rows
 }
 
-const newDrop = (rows: number, initial = false): Drop => ({
+const newDrop = (cfg: (typeof VARIANTS)[RainVariant], rows: number, initial = false): Drop => ({
   head: initial ? Math.random() * rows : -Math.random() * rows * 0.8,
-  speed: 4 + Math.random() * 7,
-  length: 8 + Math.floor(Math.random() * 12),
+  speed: cfg.minSpeed + Math.random() * (cfg.maxSpeed - cfg.minSpeed),
+  length: cfg.minLen + Math.floor(Math.random() * (cfg.maxLen - cfg.minLen + 1)),
 });
 
 /**
@@ -27,7 +33,13 @@ const newDrop = (rows: number, initial = false): Drop => ({
  * It only runs while the pointer is over the nearest `[data-rain-host]` ancestor;
  * fading in/out is done with CSS opacity by the caller (`group-hover:*`).
  */
-export function DataRain({ className }: { className?: string }) {
+export function DataRain({
+  className,
+  variant = "portrait",
+}: {
+  className?: string;
+  variant?: RainVariant;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -41,6 +53,7 @@ export function DataRain({ className }: { className?: string }) {
       getComputedStyle(document.documentElement).getPropertyValue("--font-geist-mono").trim() ||
       "ui-monospace, Consolas, monospace";
 
+    const cfg = VARIANTS[variant];
     let cols = 0;
     let rows = 0;
     let drops: Drop[] = [];
@@ -55,11 +68,11 @@ export function DataRain({ className }: { className?: string }) {
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.font = `10px ${monoFont}`;
+      ctx.font = `${cfg.font}px ${monoFont}`;
       ctx.textBaseline = "top";
-      cols = Math.ceil(rect.width / CELL_W);
-      rows = Math.ceil(rect.height / CELL_H);
-      drops = Array.from({ length: cols }, () => newDrop(rows, true));
+      cols = Math.ceil(rect.width / cfg.cellW);
+      rows = Math.ceil(rect.height / cfg.cellH);
+      drops = Array.from({ length: cols }, () => newDrop(cfg, rows, true));
     };
 
     const draw = (now: number) => {
@@ -75,7 +88,7 @@ export function DataRain({ className }: { className?: string }) {
       for (let c = 0; c < cols; c++) {
         const drop = drops[c];
         drop.head += drop.speed * dt;
-        if (drop.head - drop.length > rows) drops[c] = newDrop(rows);
+        if (drop.head - drop.length > rows) drops[c] = newDrop(cfg, rows);
 
         const headRow = Math.floor(drop.head);
         for (let k = 0; k < drop.length; k++) {
@@ -85,7 +98,7 @@ export function DataRain({ className }: { className?: string }) {
           ctx.fillStyle = `rgba(${ACCENT}, ${k === 0 ? 0.75 : 0.5 * fade * fade})`;
           // Glyphs are stable per cell and only occasionally change, like a scrolling readout.
           const g = GLYPHS[(c * 7 + row * 13 + (k % 4 === 0 ? tick * (c % 3) : 0)) % GLYPHS.length];
-          ctx.fillText(g, c * CELL_W, row * CELL_H);
+          ctx.fillText(g, c * cfg.cellW, row * cfg.cellH);
         }
       }
     };
@@ -119,7 +132,7 @@ export function DataRain({ className }: { className?: string }) {
       host.removeEventListener("pointerenter", start);
       host.removeEventListener("pointerleave", stop);
     };
-  }, []);
+  }, [variant]);
 
   return <canvas ref={canvasRef} aria-hidden="true" className={cn("size-full", className)} />;
 }

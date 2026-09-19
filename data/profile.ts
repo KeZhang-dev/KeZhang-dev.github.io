@@ -15,11 +15,10 @@ export const profile = {
   tagline: ["BACKEND", "AI", "FULL-STACK"],
 
   /**
-   * Set this to swap the placeholder for the real portrait:
-   *   image: { src: "/images/profile.jpg", alt: "Portrait of Ke Zhang" },
-   * (put the file in /public/images/). `null` renders the placeholder frame.
+   * Portrait shown in DEVELOPER_PROFILE. A transparent-background PNG works best (the data rain
+   * shows behind the subject). Set to `null` to render the placeholder frame instead.
    */
-  image: null as ProfileImage | null,
+  image: { src: "/images/profile.png", alt: "Portrait of Ke Zhang" } as ProfileImage | null,
 
   metadata: [
     { label: "EXPERIENCE", value: "Software Development" },
