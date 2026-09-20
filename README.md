@@ -37,7 +37,7 @@ Everything below is present in `package.json` or the source. There is no databas
 | Fonts | Geist and Geist Mono through `next/font/google` (self-hosted at build time) |
 | Email | [Resend](https://resend.com) HTTP API, called with plain `fetch` (no SDK) |
 | Linting | ESLint 9 with `eslint-config-next` (core-web-vitals + TypeScript) |
-| Hosting | Vercel-ready; needs no config file (see [Deployment](#deployment)) |
+| Hosting | Docker container on Azure Container Apps, built and deployed by GitHub Actions (see [Deployment & CI/CD](#deployment--cicd)) |
 
 ## Technology Responsibilities
 
@@ -277,9 +277,41 @@ npm run build       # production build
 For UI or form changes, also check manually: the page at several widths (320, 768, 1440), the boot skip, nav scroll-spy,
 the contact form (empty submit, invalid email, success, failure) and, with `RESEND_API_KEY` set, that the email arrives.
 
-## Deployment
+## Deployment & CI/CD
 
-Push to GitHub and import the repository in [Vercel](https://vercel.com); the framework is detected automatically.
-Add `RESEND_API_KEY` (and optionally `CONTACT_TO_EMAIL` / `CONTACT_FROM_EMAIL`) under Project → Settings →
-Environment Variables, then redeploy. To send from your own address, verify a domain in Resend and set
-`CONTACT_FROM_EMAIL`.
+The app runs as a Docker container. `Dockerfile` is a three-stage build (`deps` → `builder` → `runner`) on
+`node:24-alpine`: dependencies are installed once and reused, `npm run build` runs in the `builder` stage, and the
+`runner` stage copies only `public/`, `.next/`, `node_modules/` and `package.json` before running `npm start` on
+port 3000. `.dockerignore` keeps `node_modules`, `.next`, `.git`, `.github` and any `.env*` file out of the build
+context.
+
+Two independent GitHub Actions workflows run on every push to `main`:
+
+- **CI** (`.github/workflows/ci.yml`) — also runs on pull requests into `main`. Installs with `npm ci`, then runs
+  `npm run lint` and `npm run build` as a correctness check.
+- **CD** (`.github/workflows/cd.yml`) — push to `main` only. Authenticates to Azure with `azure/login` over GitHub
+  OIDC (federated credentials via `AZURE_CLIENT_ID` / `AZURE_TENANT_ID` / `AZURE_SUBSCRIPTION_ID` repository
+  secrets, so no long-lived Azure password is stored), builds the Docker image, tags it with the commit SHA
+  (`github.sha`), pushes it to Azure Container Registry, then runs `az containerapp update` to point the Azure
+  Container App at the new image, which creates a new revision.
+
+```text
+git push main
+  -> CI     npm ci -> lint -> next build                        (validates the commit)
+  -> CD     az login (OIDC) -> docker build -> tag with commit SHA
+            -> push to Azure Container Registry
+            -> az containerapp update -> new Container App revision
+```
+
+CI and CD are separate workflows triggered by the same push event, not a `needs:` chain — CD does not wait on CI's
+result. In practice a broken production build still blocks deployment, because CD's own `docker build` step runs
+`next build` inside the image via the Dockerfile; a lint-only failure, however, would not stop CD.
+
+The Container App is configured with a minimum of 1 replica, so it never scales to zero — this avoids a cold start
+on the first request after a period of no traffic.
+
+There is no automated test suite (see [Getting Started](#getting-started)), so neither pipeline runs tests.
+
+For the app itself, add `RESEND_API_KEY` (and optionally `CONTACT_TO_EMAIL` / `CONTACT_FROM_EMAIL`) to wherever the
+Container App's environment variables are configured; see [Environment Variables](#environment-variables). To send
+from your own address, verify a domain in Resend and set `CONTACT_FROM_EMAIL`.
