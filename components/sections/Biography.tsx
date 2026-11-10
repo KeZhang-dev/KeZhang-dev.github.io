@@ -1,13 +1,13 @@
-import { Download, FileText, TriangleAlert } from "lucide-react";
+import { Download, FileText } from "lucide-react";
 import * as motion from "motion/react-client";
 import { SectionHeader } from "@/components/layout/SectionHeader";
 import { profile } from "@/data/profile";
 import { cn } from "@/lib/cn";
 import { reveal } from "@/lib/motion";
 
-/** BIOGRAPHY (002): headline, DOWNLOAD CV action, two paragraphs and the easter-egg warning callout. */
+/** BIOGRAPHY (002): headline, DOWNLOAD CV action, and two paragraphs. */
 export function Biography() {
-  const { headline, paragraphs, warning } = profile.biography;
+  const { headline, paragraphs } = profile.biography;
   return (
     <motion.section id="sec-002" className="scroll-mt-20" variants={reveal} aria-labelledby="biography">
       <SectionHeader id="biography" label="BIOGRAPHY" index="002" icon={FileText} />
@@ -24,15 +24,6 @@ export function Biography() {
             <p key={text}>{text}</p>
           ))}
         </div>
-        <p
-          role="note"
-          className="mt-6 flex items-start gap-3 border border-warn/30 border-l-2 border-l-warn bg-warn/[0.06] px-4 py-3 font-mono text-[12.5px] uppercase leading-relaxed tracking-[0.03em] text-soft"
-        >
-          <TriangleAlert aria-hidden="true" size={16} strokeWidth={1.75} className="mt-[3px] shrink-0 text-warn" />
-          <span>
-            <strong className="font-semibold text-warn">{warning.label}</strong> {warning.text}
-          </span>
-        </p>
       </div>
     </motion.section>
   );

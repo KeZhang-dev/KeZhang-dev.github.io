@@ -42,11 +42,6 @@ export const profile = {
       "I'm a software developer focused on backend development and AI-enabled applications, with experience building practical software using C#, .NET, React, databases, cloud services, and LLMs.",
       "I like turning unclear requirements into practical solutions, taking ownership from idea to implementation, and keeping communication clear across technical and business contexts. I learn quickly, work independently, and enjoy figuring out how technology can solve problems that actually matter.",
     ],
-    /** Easter-egg alert shown under the biography. The icon is drawn by the component. */
-    warning: {
-      label: "WARNING:",
-      text: "THIS SUBJECT IS CURRENTLY ONE OF THE WORLD'S MOST WANTED BUG DEVELOPERS!",
-    },
   },
 
   /**

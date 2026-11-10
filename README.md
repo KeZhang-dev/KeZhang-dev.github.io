@@ -60,7 +60,7 @@ Sections appear on the page in this order. The numbers are fixed labels shared b
 | Order | Section | # | What it does |
 | --- | --- | --- | --- |
 | 1 | DEVELOPER_PROFILE | 001 | Scan-effect portrait (scanlines, sweep, flicker, hover data rain, subtle zoom), the HIGH-VALUE TARGET overlay, name, barcode and metadata rows |
-| 1 | BIOGRAPHY | 002 | Headline, two paragraphs, **DOWNLOAD CV** button and the warning callout |
+| 1 | BIOGRAPHY | 002 | Headline, two paragraphs and **DOWNLOAD CV** button |
 | 1 | PRINCIPLES | 003 | Six working principles in a numbered two-column list |
 | 1 | PERFORMANCE_DATA | 004 | Four metrics and the interactive **NODE_MAP** |
 | 2 | CONTACT | 008 | Four cells: copy-to-clipboard email, GitHub and LinkedIn links (new tab), location with a hover glitch easter egg |
@@ -239,7 +239,7 @@ MessageForm (UI)
 
 | To change | Edit |
 | --- | --- |
-| Name, role, metadata, biography, warning text, metrics, CV path | `data/profile.ts` |
+| Name, role, metadata, biography, metrics, CV path | `data/profile.ts` |
 | Portrait | Replace `public/images/profile.png` (a transparent-background PNG works best) or change `image` in `data/profile.ts` |
 | CV | Replace `public/cv/Ke_Zhang_CV.pdf`; set `cv.href` to `null` to show the button disabled |
 | Email, GitHub, LinkedIn, location, glitch decoys | `data/contact.ts` |
