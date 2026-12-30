@@ -173,6 +173,17 @@ function StatusMessage({ status }: { status: FormStatus }) {
           Thanks — your message has been delivered.
         </p>
       )}
+      {status === "handoff" && (
+        <p className="border-l-2 border-accent bg-accent/[0.06] px-3 py-2 font-mono text-[12px] leading-relaxed text-soft">
+          <strong className="font-semibold tracking-[0.12em] text-accent">FINISH IN YOUR EMAIL APP</strong>
+          <br />
+          Press send there. If nothing opened, write to{" "}
+          <a href={`mailto:${contact.email}`} className="text-accent underline underline-offset-2">
+            {contact.email}
+          </a>
+          .
+        </p>
+      )}
       {status === "error" && (
         <p className="border-l-2 border-warn bg-warn/[0.06] px-3 py-2 font-mono text-[12px] leading-relaxed text-soft">
           <strong className="font-semibold tracking-[0.12em] text-warn">MESSAGE FAILED</strong>

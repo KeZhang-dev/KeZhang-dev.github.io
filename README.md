@@ -2,7 +2,7 @@
 
 A single-page developer portfolio built as a "classified developer record": near-black terminal aesthetic, thin
 borders, bracketed system labels and a single green accent (`#49B17F`). Next.js 16 (App Router), React 19, TypeScript
-and Tailwind CSS 4, with one serverless API route that emails visitor messages to the site owner.
+and Tailwind CSS 4, exported as a static site and hosted on GitHub Pages.
 
 ## Overview
 
@@ -19,8 +19,7 @@ revealed. Motion is restrained and always subordinate to the content.
 
 **Interactive features.** Boot screen with scan-line reveal, scan-effect portrait with hover "data rain", an animated
 NODE_MAP of ten soft skills, a live contribution heatmap, hover data rain on project cards and buttons, a
-click-to-copy email, a location glitch easter egg, scroll-spy navigation and a validated contact form that sends
-real email.
+click-to-copy email, a location glitch easter egg, scroll-spy navigation and a validated contact form.
 
 ## Tech Stack
 
@@ -28,29 +27,28 @@ Everything below is present in `package.json` or the source. There is no databas
 
 | Area | Technology |
 | --- | --- |
-| Framework | [Next.js](https://nextjs.org) 16.3.5 (App Router, Route Handlers) |
+| Framework | [Next.js](https://nextjs.org) 16.3.5 (App Router, static export) |
 | UI library | React 19.2 |
 | Language | TypeScript 5 (strict) |
 | Styling | Tailwind CSS 4 via `@tailwindcss/postcss`, plus one global stylesheet (`app/globals.css`) |
 | Animation | [Motion](https://motion.dev) 13 (`motion/react`), CSS keyframes, hand-written Canvas 2D |
 | Icons | `lucide-react` (interface icons), `developer-icons` (technology logos), custom SVGs (AI wireframe icons) |
 | Fonts | Geist and Geist Mono through `next/font/google` (self-hosted at build time) |
-| Email | [Resend](https://resend.com) HTTP API, called with plain `fetch` (no SDK) |
+| Email | [Web3Forms](https://web3forms.com) (optional), called with plain `fetch`; `mailto:` without a key |
 | Linting | ESLint 9 with `eslint-config-next` (core-web-vitals + TypeScript) |
-| Hosting | Docker container on Azure Container Apps, built and deployed by GitHub Actions (see [Deployment & CI/CD](#deployment--cicd)) |
+| Hosting | GitHub Pages, built and deployed by GitHub Actions (see [Deployment & CI/CD](#deployment--cicd)) |
 
 ## Technology Responsibilities
 
 | Technology | Responsible for |
 | --- | --- |
-| **Next.js** | Routing, static prerendering of the page, the `/api/contact` Route Handler, font loading, image handling, metadata |
+| **Next.js** | Routing, static export of the page, font loading, metadata |
 | **React** | Component architecture, UI rendering, hooks for interactive behaviour |
-| **TypeScript** | Type safety across components, data files and the API; validation types are shared by browser and server |
+| **TypeScript** | Type safety across components, data files and the form |
 | **Tailwind CSS** | All styling and responsive layout. Design tokens and custom utilities (`t-label`, `frame-corners`, `scanlines`, ...) live in `app/globals.css` |
 | **Motion** | The boot-to-profile transition, section reveal stagger, the info-panel enter/exit and reduced-motion handling |
 | **Canvas 2D** | The three effects that would be too heavy as DOM: NODE_MAP, the contribution heatmap and the data rain |
-| **Route Handler (`app/api/contact`)** | Server-side validation, abuse protection and email sending for the message form |
-| **Resend** | Delivering each message to the owner's inbox, with the visitor set as `Reply-To` |
+| **Web3Forms** | Delivering form messages to the owner's inbox when an access key is set |
 | **`developer-icons` / `lucide-react`** | Technology logos in TECH_STACK and interface icons everywhere else |
 
 ## Features
@@ -85,8 +83,7 @@ Cross-cutting behaviour:
   only while the pointer is over its host element.
 - **Top navigation.** Sticky numbered nav with scroll-spy (highlight follows the section in view), smooth scrolling,
   and a live New Zealand clock.
-- **Contact form.** Client and server validation, honeypot, minimum-fill-time check, rate limiting, same-origin check,
-  loading / success / error states and a form reset on success.
+- **Contact form.** Client validation, honeypot, minimum-fill-time check, loading / success / error states and a form reset on success.
 - **Responsive.** Layouts are checked from 320px to 1920px wide; grids collapse gracefully and text never overflows.
 - **Accessibility.** Semantic landmarks and headings, `aria-live` status messages, keyboard access to canvas
   interactions, and `prefers-reduced-motion` support throughout (see [Behaviour notes](#behaviour-notes)).
@@ -101,8 +98,7 @@ Files use the `@/` import alias, which maps to the repository root (see `tsconfi
 │   ├── layout.tsx               Root layout: fonts, metadata, background layers, <noscript> fallback
 │   ├── page.tsx                 The single page; decides section ORDER
 │   ├── globals.css              Design tokens, custom utilities, keyframes, atmosphere layers
-│   ├── icon.svg                 Favicon
-│   └── api/contact/route.ts     POST /api/contact (validates, rate-limits, sends email)
+│   └── icon.svg                 Favicon
 │
 ├── components/
 │   ├── layout/                  Page chrome and shell
@@ -137,24 +133,19 @@ Files use the `@/` import alias, which maps to the repository root (see `tsconfi
 │   └── useContactForm.ts        Form state machine (values, errors, status)
 │
 ├── services/
-│   └── contactService.ts        Browser client for POST /api/contact
+│   └── contactService.ts        Sends the form (Web3Forms or mailto)
 │
 ├── lib/
 │   ├── cn.ts                    Class-name joiner
 │   ├── motion.ts                Shared Motion variants and easing
 │   ├── network.ts               Deterministic graph generator for NODE_MAP
-│   ├── contactValidation.ts     Contact-form rules (shared by browser AND server)
-│   └── server/                  Server-only code (never import from client components)
-│       ├── contactEmail.ts      Compose and send the email through Resend
-│       ├── rateLimit.ts         In-memory sliding-window limiter
-│       └── requestGuards.ts     Client IP and same-origin helpers
+│   └── contactValidation.ts     Contact-form rules
 │
 ├── public/
 │   ├── cv/Ke_Zhang_CV.pdf       Downloaded by the DOWNLOAD CV button
 │   └── images/                  profile.png and projects/*.svg posters
 │
-├── .env.example                 Environment variable template
-├── next.config.ts               Next.js config (dev indicator disabled)
+├── next.config.ts               Next.js config (static export)
 ├── eslint.config.mjs · postcss.config.mjs · tsconfig.json · package.json
 └── AGENTS.md · CLAUDE.md        Notes for AI coding agents (Next.js 16 differs from older versions)
 ```
@@ -164,8 +155,6 @@ Files use the `@/` import alias, which maps to the repository root (see `tsconfi
 - `data/` holds content only. To change wording, links, projects or numbers, edit these files.
 - `components/sections/` compose data and widgets into a page section. They contain layout, not behaviour.
 - `components/widgets/` contain the interactive behaviour, delegating logic to `hooks/`, `services/` and `lib/`.
-- `lib/server/` and `app/api/` are the only code that reads secrets. Nothing under `components/`, `hooks/` or
-  `services/` may import from `lib/server/`.
 
 ## Getting Started
 
@@ -173,67 +162,28 @@ Requires Node.js 20.9 or newer (a Next.js 16 requirement) and npm.
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill in RESEND_API_KEY (see below)
 npm run dev                  # http://localhost:3000
 ```
 
 | Script | Purpose |
 | --- | --- |
 | `npm run dev` | Development server |
-| `npm run build` | Production build (also type-checks) |
-| `npm start` | Serve the production build |
+| `npm run build` | Static build into `out/` (also type-checks) |
 | `npm run lint` | ESLint |
 
 There is no automated test suite. Quality gates are TypeScript (`npx tsc --noEmit`), ESLint and `npm run build`; see
 [Verifying changes](#verifying-changes).
 
-## Environment Variables
+## Contact Form
 
-All are server-only (read in `lib/server/contactEmail.ts`). Never prefix them with `NEXT_PUBLIC_`. `.env.local` is
-git-ignored; `.env.example` is the committed template.
+The site has no backend. `useContactForm` trims and validates the fields, then `services/contactService.ts`:
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `RESEND_API_KEY` | Yes | Resend API key. Without it the form shows MESSAGE FAILED and the server logs `[contact] ... RESEND_API_KEY is not configured`. |
-| `CONTACT_TO_EMAIL` | No | Recipient. Defaults to the address in `data/contact.ts`. |
-| `CONTACT_FROM_EMAIL` | No | Sender address, on a domain verified in Resend. Default is Resend's shared `onboarding@resend.dev`, which can only deliver to the email the Resend account was created with. |
-| `RESEND_API_URL` | No | Overrides the API endpoint. Intended for pointing tests at a local mock. |
+- posts to Web3Forms, which emails the owner, if `web3formsKey` is set in `data/contact.ts`. The key is public by
+  design and safe to commit;
+- otherwise opens the visitor's email app with the message filled in.
 
-Minimal `.env.local` (placeholder shown; use your own key and never commit this file):
-
-```bash
-RESEND_API_KEY=your_resend_api_key_here
-```
-
-Restart the dev server after changing `.env.local`; Next.js only reads it at startup.
-
-**Secrets policy.** `.env*` is git-ignored (only `.env.example` is committed, with placeholders). The key is read only
-from `process.env.RESEND_API_KEY` in `lib/server/contactEmail.ts`, is never sent to the browser, and is scrubbed
-from anything logged. Never write a real key into the README, source files or `.env.example`.
-
-## Contact Form Email Flow
-
-```text
-MessageForm (UI)
-  -> useContactForm        trims + validates (lib/contactValidation), tracks status
-  -> contactService        POST /api/contact  { name, email, company, message, website, elapsedMs }
-  -> app/api/contact       origin -> content-type -> rate limit -> size -> bot traps -> validate again
-  -> lib/server/contactEmail   compose plain-text email, POST to Resend
-  -> owner's inbox         Reply-To = visitor
-```
-
-- **Validation** (`lib/contactValidation.ts`): name, email and message required; company optional; values trimmed;
-  limits of 100 / 254 / 150 / 3000 characters; one syntactically valid email; control characters rejected. The same
-  module runs in the browser and on the server, and the server never trusts the client.
-- **Anti-spam:** a hidden `website` honeypot input and a minimum fill time (`elapsedMs`) make bots receive a fake
-  success without any email being sent; a per-IP limit of 5 requests per 10 minutes and an overall limit of 60 per hour;
-  a same-origin check; a 16 KB body cap; JSON-only requests. The limiter is in memory, so on serverless hosting each
-  warm instance has its own counters. It stops floods and casual scripts but is not a hard global quota; use a shared
-  store such as Upstash Redis if you need one.
-- **Email:** plain text only (visitor input is never rendered as HTML), subject
-  `[Portfolio] New message from <Name>` with control characters stripped, and an Auckland plus UTC timestamp.
-- **Errors:** provider and configuration errors are logged on the server with a `[contact]` prefix; the visitor only
-  ever sees a generic MESSAGE FAILED.
+A hidden honeypot input and a minimum fill time drop simple bots. These run in the browser, so they are not a hard
+defence.
 
 ## Editing Content
 
@@ -242,7 +192,7 @@ MessageForm (UI)
 | Name, role, metadata, biography, metrics, CV path | `data/profile.ts` |
 | Portrait | Replace `public/images/profile.png` (a transparent-background PNG works best) or change `image` in `data/profile.ts` |
 | CV | Replace `public/cv/Ke_Zhang_CV.pdf`; set `cv.href` to `null` to show the button disabled |
-| Email, GitHub, LinkedIn, location, glitch decoys | `data/contact.ts` |
+| Email, Web3Forms key, GitHub, LinkedIn, location, glitch decoys | `data/contact.ts` |
 | Projects (text, tags, posters, links) | `data/projects.ts`. Posters are 16:5 (1600 x 500 px recommended) in `public/images/projects/`; a missing `github`/`demo` renders a disabled button; `tech: null` shows a placeholder tag |
 | Tech stack | `data/techStack.ts`. Logos come from `developer-icons` (`"mono"` / `"invert"` styles for logos that are too dark); AI icons are in `components/icons/AiIcons.tsx`; items without an icon keep a dashed placeholder |
 | Soft skills (NODE_MAP) | `data/softSkills.ts` (keep exactly ten) |
@@ -275,43 +225,15 @@ npm run build       # production build
 ```
 
 For UI or form changes, also check manually: the page at several widths (320, 768, 1440), the boot skip, nav scroll-spy,
-the contact form (empty submit, invalid email, success, failure) and, with `RESEND_API_KEY` set, that the email arrives.
+the contact form (empty submit, invalid email, success, failure) and, with `web3formsKey` set, that the email arrives.
 
 ## Deployment & CI/CD
 
-The app runs as a Docker container. `Dockerfile` is a three-stage build (`deps` → `builder` → `runner`) on
-`node:24-alpine`: dependencies are installed once and reused, `npm run build` runs in the `builder` stage, and the
-`runner` stage copies only `public/`, `.next/`, `node_modules/` and `package.json` before running `npm start` on
-port 3000. `.dockerignore` keeps `node_modules`, `.next`, `.git`, `.github` and any `.env*` file out of the build
-context.
+`npm run build` writes a static site to `out/`. Two GitHub Actions workflows run on every push to `main`:
 
-Two independent GitHub Actions workflows run on every push to `main`:
+- **CI** (`.github/workflows/ci.yml`): lint and build. Also runs on pull requests into `main`.
+- **CD** (`.github/workflows/cd.yml`): builds and publishes `out/` to GitHub Pages. It does not wait for CI.
 
-- **CI** (`.github/workflows/ci.yml`) — also runs on pull requests into `main`. Installs with `npm ci`, then runs
-  `npm run lint` and `npm run build` as a correctness check.
-- **CD** (`.github/workflows/cd.yml`) — push to `main` only. Authenticates to Azure with `azure/login` over GitHub
-  OIDC (federated credentials via `AZURE_CLIENT_ID` / `AZURE_TENANT_ID` / `AZURE_SUBSCRIPTION_ID` repository
-  secrets, so no long-lived Azure password is stored), builds the Docker image, tags it with the commit SHA
-  (`github.sha`), pushes it to Azure Container Registry, then runs `az containerapp update` to point the Azure
-  Container App at the new image, which creates a new revision.
-
-```text
-git push main
-  -> CI     npm ci -> lint -> next build                        (validates the commit)
-  -> CD     az login (OIDC) -> docker build -> tag with commit SHA
-            -> push to Azure Container Registry
-            -> az containerapp update -> new Container App revision
-```
-
-CI and CD are separate workflows triggered by the same push event, not a `needs:` chain — CD does not wait on CI's
-result. In practice a broken production build still blocks deployment, because CD's own `docker build` step runs
-`next build` inside the image via the Dockerfile; a lint-only failure, however, would not stop CD.
-
-The Container App is configured with a minimum of 1 replica, so it never scales to zero — this avoids a cold start
-on the first request after a period of no traffic.
-
-There is no automated test suite (see [Getting Started](#getting-started)), so neither pipeline runs tests.
-
-For the app itself, add `RESEND_API_KEY` (and optionally `CONTACT_TO_EMAIL` / `CONTACT_FROM_EMAIL`) to wherever the
-Container App's environment variables are configured; see [Environment Variables](#environment-variables). To send
-from your own address, verify a domain in Resend and set `CONTACT_FROM_EMAIL`.
+In the repository settings, Pages > Source must be **GitHub Actions**. Asset paths start at `/`, so the site must be
+served from a domain root: a repository named `<user>.github.io`, or a custom domain. A project URL such as
+`<user>.github.io/Portfolio-Ke/` would break images and the CV link.

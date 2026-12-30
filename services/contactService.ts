@@ -1,10 +1,18 @@
-import type { ContactErrors, ContactInput } from "@/lib/contactValidation";
+import { contact } from "@/data/contact";
+import type { ContactInput } from "@/lib/contactValidation";
 
-/** Browser-side client for POST /api/contact (see app/api/contact/route.ts). */
+/**
+ * Delivery for the MESSAGE form. The site is static (GitHub Pages), so there is no backend:
+ * - with `contact.web3formsKey` set, the message is posted to Web3Forms, which emails the owner
+ * - without it, the visitor's own email app opens with the message filled in
+ */
 
+const ENDPOINT = "https://api.web3forms.com/submit";
 const REQUEST_TIMEOUT_MS = 15_000;
+/** A human cannot fill in and submit the form faster than this. */
+const MIN_FILL_MS = 800;
 
-/** Anti-bot signals sent alongside the visitor's fields. The server checks both. */
+/** Anti-bot signals collected by the form. */
 export interface SubmissionSignals {
   /** Value of the hidden honeypot input. Humans never see it, so it must be empty. */
   honeypot: string;
@@ -13,37 +21,54 @@ export interface SubmissionSignals {
 }
 
 /**
- * What the UI needs to know, with no transport details:
  * - `sent`: the message was accepted for delivery
- * - `invalid`: the server rejected specific fields (defence in depth; client checks run first)
- * - `failed`: anything else (network, timeout, rate limit, provider or config error). Deliberately
- *   one bucket so no backend detail ever reaches the visitor.
+ * - `handoff`: the visitor's email app was asked to open; they still have to press send there
+ * - `failed`: anything else (network, timeout, quota, provider error)
  */
-export type SendResult =
-  | { outcome: "sent" }
-  | { outcome: "invalid"; errors: ContactErrors }
-  | { outcome: "failed" };
+export type SendResult = { outcome: "sent" } | { outcome: "handoff" } | { outcome: "failed" };
+
+function mailtoUrl(input: ContactInput): string {
+  const subject = `[Portfolio] New message from ${input.name}`;
+  const body = [
+    `Name: ${input.name}`,
+    `Email: ${input.email}`,
+    `Company: ${input.company || "-"}`,
+    "",
+    input.message,
+  ].join("\r\n");
+  return `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
 export async function sendContactMessage(
   input: ContactInput,
   signals: SubmissionSignals,
 ): Promise<SendResult> {
+  // Bots get the same "sent" result as people, so they learn nothing about why they were dropped.
+  if (signals.honeypot.trim() !== "" || signals.elapsedMs < MIN_FILL_MS) return { outcome: "sent" };
+
+  if (!contact.web3formsKey) {
+    window.location.href = mailtoUrl(input);
+    return { outcome: "handoff" };
+  }
+
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const response = await fetch("/api/contact", {
+    const response = await fetch(ENDPOINT, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...input, website: signals.honeypot, elapsedMs: signals.elapsedMs }),
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        access_key: contact.web3formsKey,
+        subject: `[Portfolio] New message from ${input.name}`,
+        name: input.name,
+        email: input.email,
+        company: input.company || "-",
+        message: input.message,
+      }),
       signal: controller.signal,
     });
-    if (response.ok) return { outcome: "sent" };
-
-    if (response.status === 400) {
-      const body = (await response.json().catch(() => null)) as { errors?: ContactErrors } | null;
-      if (body?.errors) return { outcome: "invalid", errors: body.errors };
-    }
-    return { outcome: "failed" };
+    const body = (await response.json().catch(() => null)) as { success?: boolean } | null;
+    return { outcome: response.ok && body?.success ? "sent" : "failed" };
   } catch {
     return { outcome: "failed" };
   } finally {

@@ -1,6 +1,5 @@
 /**
- * Contact-form validation. Imported by BOTH the browser form and the API route, so the two can
- * never drift apart. The server always re-runs it: client-side checks are only for UX.
+ * Contact-form validation, run in the browser before a message is sent.
  */
 
 export const LIMITS = { name: 100, email: 254, company: 150, message: 3000 } as const;

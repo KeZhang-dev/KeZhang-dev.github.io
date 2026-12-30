@@ -9,7 +9,7 @@ import {
 } from "@/lib/contactValidation";
 import { sendContactMessage } from "@/services/contactService";
 
-export type FormStatus = "idle" | "submitting" | "success" | "error";
+export type FormStatus = "idle" | "submitting" | "success" | "handoff" | "error";
 
 /** Visual/tab order of the fields; also decides which invalid field receives focus first. */
 export const FIELD_ORDER: readonly ContactField[] = ["name", "email", "company", "message"];
@@ -18,7 +18,7 @@ type FieldElement = HTMLInputElement | HTMLTextAreaElement;
 
 /**
  * State machine for the MESSAGE form: field values, per-field errors and the
- * idle -> submitting -> success | error lifecycle. All network work lives in
+ * idle -> submitting -> success | handoff | error lifecycle. All network work lives in
  * services/contactService.ts and all rules in lib/contactValidation.ts, so this hook only
  * coordinates them.
  */
@@ -30,7 +30,7 @@ export function useContactForm() {
   const fieldRefs = useRef<Partial<Record<ContactField, FieldElement | null>>>({});
   /** Hidden anti-spam input. It is uncontrolled: the browser (or a bot) fills it, React never does. */
   const honeypotRef = useRef<HTMLInputElement>(null);
-  /** When the form became usable; the server rejects submissions that arrive impossibly fast. */
+  /** When the form became usable; submissions are dropped if they arrive impossibly fast. */
   const openedAt = useRef(0);
 
   // Set in an effect (not during render) so the timestamp is a client-only value.
@@ -42,7 +42,7 @@ export function useContactForm() {
     setValues((current) => ({ ...current, [field]: value }));
     // Editing clears that field's error and dismisses a stale success/failure banner.
     if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
-    if (status === "success" || status === "error") setStatus("idle");
+    if (status !== "submitting") setStatus("idle");
   };
 
   const submit = async (event: FormEvent) => {
@@ -69,12 +69,9 @@ export function useContactForm() {
       setErrors({});
       openedAt.current = Date.now(); // a second message needs its own "human speed" window
       setStatus("success");
-    } else if (result.outcome === "invalid") {
-      setErrors(result.errors);
-      setStatus("idle");
     } else {
       // Keep what the visitor typed so they can retry without retyping.
-      setStatus("error");
+      setStatus(result.outcome === "handoff" ? "handoff" : "error");
     }
   };
 

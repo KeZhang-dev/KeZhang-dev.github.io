@@ -1,6 +1,11 @@
-/** Public contact details, shown in the CONTACT section and reused as the default mail recipient. */
+/** Public contact details, shown in the CONTACT section and used by the MESSAGE form. */
 export const contact = {
   email: "kzhangdevnz@gmail.com",
+  /**
+   * Web3Forms access key (https://web3forms.com). It is public by design: it can only send mail to
+   * the inbox it was created for. While `null`, the form opens the visitor's email app instead.
+   */
+  web3formsKey: null as string | null,
   github: {
     href: "https://github.com/KeZhang-dev",
     display: "github.com/KeZhang-dev",

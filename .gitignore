@@ -30,11 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files: these hold secrets (e.g. RESEND_API_KEY) and must never be committed.
+# env files: these hold secrets and must never be committed.
 # `.env*` covers .env, .env.local, .env.development.local, .env.production.local, ...
-# Only the placeholder template is allowed through.
 .env*
-!.env.example
 
 # vercel
 .vercel
